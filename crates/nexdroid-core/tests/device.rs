@@ -296,7 +296,30 @@ async fn acceptance() {
 
     println!("      {}", nx.stop(id).await.unwrap());
     assert_eq!(nx.state(id), DeviceState::Stopped);
-    t.ok("   the device shuts down");
+    let mut sys = sysinfo::System::new_all();
+    sys.refresh_all();
+    let left = sys.processes().values().filter(|p| p.cmd().iter().any(|a| a.to_string_lossy().contains(id))).count();
+    assert_eq!(left, 0, "nothing of the device keeps running");
+    t.ok("18 the device shuts down and leaves no process behind");
+
+    if sys.available_memory() >> 20 < 16384 {
+        let greedy = nx.create(DeviceSpec { name: "Too large".into(), ram_mb: 16384, ..d.spec.clone() }).unwrap();
+        let e = nx.start(&greedy.id, &opts).await.unwrap_err();
+        assert!(e.to_string().contains("memory"), "{e}");
+        nx.delete(&greedy.id).unwrap();
+        t.ok("14 a device that does not fit in memory is refused");
+    }
+
+    let file = nx.backup(id).await.unwrap();
+    let back = nx.restore(&file).await.unwrap();
+    std::fs::remove_file(file).unwrap();
+    nx.start(&back.id, &opts).await.unwrap();
+    nx.wait_booted(&back.id, BOOT).await.unwrap();
+    adb.launch(&nx.serial(&back.id).unwrap(), APP).await.unwrap();
+    assert!(t.see(&back.id, "Count: 1").await);
+    nx.stop(&back.id).await.unwrap();
+    nx.delete(&back.id).unwrap();
+    t.ok("   a backup is restored as a working device");
 
     let copy = nx.clone_device(id, "Acceptance clone").await.unwrap();
     t.ok("   the device is cloned");

@@ -132,6 +132,8 @@ jobs:
           Xvfb :9 -screen 0 1280x820x24 & export DISPLAY=:9
           dbus-run-session nexdroid-desktop & sleep 15
           pgrep -x nexdroid-deskto && import -window root started.png
+          pkill -x nexdroid-deskto; sudo apt-get remove -y nexdroid; sleep 2
+          ! pgrep -l nexdroid # uninstalling leaves nothing running
           target/release/nexdroid doctor || true
       - name: Install and start (macOS)
         if: runner.os == 'macOS'
