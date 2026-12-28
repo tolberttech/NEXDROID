@@ -38,6 +38,8 @@ impl T {
             }
             tokio::time::sleep(Duration::from_millis(700)).await;
         }
+        let shown: Vec<_> = self.nx.adb().ui_dump(&s).await.map(|n| n.into_iter().map(|n| n.text).filter(|t| !t.is_empty()).collect()).unwrap_or_default();
+        println!("      expected \"{text}\", the screen shows {shown:?}; saved {:?}", self.nx.screenshot(id).await);
         false
     }
     async fn flow(&self, id: &str, steps: serde_json::Value) -> automation::Report {
@@ -151,7 +153,15 @@ async fn acceptance() {
         c.send(Input::KeyPress { key: k.into() }).await.unwrap();
     }
     assert!(t.see(id, "Sam").await, "keyboard");
-    adb.shell(&serial, &["input", "keyevent", "111"]).await.unwrap(); // hide the soft keyboard
+    // The soft keyboard, if Android showed one, covers the touch pad until it has gone.
+    for _ in 0..20 {
+        if !adb.shell(&serial, &["dumpsys", "input_method"]).await.unwrap().contains("mInputShown=true") {
+            break;
+        }
+        adb.shell(&serial, &["input", "keyevent", "111"]).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    tokio::time::sleep(Duration::from_secs(1)).await;
     let pad = center("Touch pad");
     touch(1, (pad.0 - 0.2, pad.1), true).await;
     touch(2, (pad.0 + 0.2, pad.1), true).await;
