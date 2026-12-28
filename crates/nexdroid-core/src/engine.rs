@@ -527,14 +527,22 @@ impl Backend for EmulatorBackend {
         control.load_snapshot(name).await?;
         self.with(&d.id, |r| r.isolation = Some(Isolation::Pending));
         let t = Instant::now();
-        let mut kick_at = t;
+        let (mut kick_at, mut pause) = (t, Duration::from_millis(2500));
+        let mut again = false;
         loop {
             if Instant::now() >= kick_at {
-                // The guest's side of the ADB connection is from the past; without
-                // this the device can stay "offline" for good.
+                if t.elapsed() > Duration::from_secs(30) && !again {
+                    again = true;
+                    tracing::warn!("ADB did not return after the snapshot; restoring it once more");
+                    control.load_snapshot(name).await?;
+                }
+                // The guest's side of the ADB connection is from the past, so a new one
+                // is needed. Its greeting is lost if the guest has not noticed yet; the
+                // device then stays "offline" until the next attempt (1 in 5 restores).
                 let _ = self.adb.raw(&serial, &["reconnect"], 10).await;
-                tokio::time::sleep(Duration::from_millis(1500)).await;
-                kick_at = Instant::now() + Duration::from_secs(12);
+                tokio::time::sleep(Duration::from_millis(1000)).await;
+                kick_at = Instant::now() + pause;
+                pause = (pause * 3 / 2).min(Duration::from_secs(10)); // slow guests need longer to answer
             }
             let s = self.apply_isolation(d, &serial).await;
             if !matches!(s, Isolation::Unavailable(_)) || t.elapsed() > Duration::from_secs(60) {
@@ -546,7 +554,11 @@ impl Backend for EmulatorBackend {
         if self.adb.prop(&serial, "ro.build.version.sdk").await.is_ok_and(|v| !v.is_empty()) {
             Ok(())
         } else {
-            Err(Error::Timeout { what: "ADB to reconnect".into(), seconds: 60 })
+            let state = match self.adb.raw(&serial, &["get-state"], 10).await {
+                Ok(o) => format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)).trim().to_string(),
+                Err(e) => e.to_string(),
+            };
+            Err(Error::Timeout { what: format!("ADB to reconnect (its state: {state})"), seconds: t.elapsed().as_secs() })
         }
     }
 

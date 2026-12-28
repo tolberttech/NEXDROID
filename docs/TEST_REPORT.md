@@ -74,6 +74,7 @@ By hand in the Linux application, on Android 7.1: every page, both colour modes,
 - Opening an app hung when the screen was off, and failed just after booting on Android 14 and 16.
 - Recording did not work on Android 7.
 - Devices could not start on a Windows computer without a `.android` folder, and could not be deleted there, because the ADB server kept the device's log open.
+- After restoring a snapshot, ADB could stay offline for 12 seconds or, on Windows, fail.
 - A short drop of the ADB connection was reported as a failed test step without a reason.
 - Opening an app right after a slow start gave up at the moment Android unlocked its storage.
 - Two devices started at the same moment could choose the same port.

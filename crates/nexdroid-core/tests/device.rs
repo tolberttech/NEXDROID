@@ -278,8 +278,13 @@ async fn acceptance() {
     assert!(video.len() > 5000 && video.starts_with(b"\x1a\x45\xdf\xa3"), "a WebM file, got {} bytes", video.len());
     t.ok("   the screen is recorded");
 
-    nx.load_snapshot(id, "one").await.unwrap();
-    assert_eq!(nx.isolation(id), Isolation::Active);
+    // Several times: reconnecting depends on timing, and one restore may be lucky.
+    for _ in 0..5 {
+        let begun = Instant::now();
+        nx.load_snapshot(id, "one").await.unwrap();
+        println!("      restored in {:.1} s", begun.elapsed().as_secs_f32());
+        assert_eq!(nx.isolation(id), Isolation::Active);
+    }
     assert!(t.see(id, "Count: 1").await, "state from before the snapshot returns");
     assert!(nx.snapshots(id).await.unwrap().iter().any(|s| s.id == "one"));
     c.delete_snapshot("one").await.unwrap();
