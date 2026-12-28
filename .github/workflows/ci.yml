@@ -28,6 +28,17 @@ jobs:
         working-directory: apps/desktop
         run: npm ci && npm test && npm run build
 
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with: { tool: cargo-audit }
+      # zbus: required by Tauri plugins; no compatible fixed version yet. See docs/SECURITY.md.
+      - run: cargo audit --ignore RUSTSEC-2026-0724
+      - run: npm audit
+        working-directory: apps/desktop
+
   # Boots real Android devices with hardware acceleration (KVM).
   # The job downloads Android components from Google, so running it means the
   # repository owner accepts Google's Android SDK licence.

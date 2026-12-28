@@ -41,7 +41,7 @@ pub fn inspect(path: &Path) -> Result<ApkInfo> {
         .map_err(|_| Error::invalid("This file is not an APK (not a ZIP archive)"))?;
     let abis: BTreeSet<String> = z
         .file_names()
-        .filter_map(|n| n.strip_prefix("lib/")?.split_once('/').filter(|(_, f)| f.ends_with(".so")).map(|(a, _)| a.to_string()))
+        .filter_map(|n| n.ok()?.strip_prefix("lib/")?.split_once('/').filter(|(_, f)| f.ends_with(".so")).map(|(a, _)| a.to_string()))
         .collect();
     let mut xml = Vec::new();
     z.by_name("AndroidManifest.xml")

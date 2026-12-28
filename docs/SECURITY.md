@@ -48,6 +48,10 @@ The activity record (`nexdroid audit`) is append-only for NEXDROID itself. It is
 - The interface loads no remote content (strict content security policy).
 - NEXDROID collects no telemetry.
 
+## Known dependency findings
+
+CI runs `cargo audit` and `npm audit`. One advisory is accepted for now: **RUSTSEC-2026-0724** in `zbus`, on Linux only. Another program in your own desktop session could cut NEXDROID off from D-Bus. The Tauri plugins that open links and enforce a single window require the affected version. Several transitive packages are also reported as unmaintained.
+
 ## Reporting a problem
 
 Use *Report a vulnerability* on the repository's *Security* page once the owner has turned on private reporting. Do not open a public issue.

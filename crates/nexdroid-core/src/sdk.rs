@@ -440,7 +440,7 @@ fn extract(zip: &Path, dest: &Path) -> Result<()> {
     let mut a = zip::ZipArchive::new(std::io::BufReader::new(std::fs::File::open(zip)?))?;
     for i in 0..a.len() {
         let mut e = a.by_index(i)?;
-        let name = e.enclosed_name().ok_or_else(|| Error::invalid(format!("Unsafe path in archive: {}", e.name())))?;
+        let name = e.enclosed_name().ok_or_else(|| Error::invalid(format!("Unsafe path in archive: {:?}", e.name())))?;
         let rel: PathBuf = name.components().skip(1).collect();
         if rel.as_os_str().is_empty() {
             continue;

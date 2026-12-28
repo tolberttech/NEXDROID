@@ -18,8 +18,8 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 
 | Package | Version | Licence |
 |---|---|---|
-| @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT |
-| @tauri-apps/plugin-dialog | 2.9.0 | MIT OR Apache-2.0 |
+| @tauri-apps/api | 2.11.1 | Apache-2.0 OR MIT |
+| @tauri-apps/plugin-dialog | 2.7.3 | MIT OR Apache-2.0 |
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
 | adler32furious | 0.1.2 | MIT OR Apache-2.0 |
 | aes | 0.8.4 | MIT OR Apache-2.0 |
@@ -33,7 +33,6 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 | anstyle-query | 1.1.6 | MIT OR Apache-2.0 |
 | anstyle-wincon | 3.0.12 | MIT OR Apache-2.0 |
 | anyhow | 1.0.105 | MIT OR Apache-2.0 |
-| arbitrary | 1.5.0 | MIT OR Apache-2.0 |
 | async-broadcast | 0.7.2 | MIT OR Apache-2.0 |
 | async-channel | 2.5.0 | Apache-2.0 OR MIT |
 | async-executor | 1.14.1 | Apache-2.0 OR MIT |
@@ -85,6 +84,7 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 | colorchoice | 1.0.6 | MIT OR Apache-2.0 |
 | combine | 4.6.10 | MIT |
 | concurrent-queue | 2.5.0 | Apache-2.0 OR MIT |
+| constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | cookie | 0.18.4 | MIT OR Apache-2.0 |
 | core-foundation | 0.10.1 | MIT OR Apache-2.0 |
 | core-foundation | 0.9.4 | MIT OR Apache-2.0 |
@@ -164,7 +164,6 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 | gtk-sys | 0.18.2 | MIT |
 | h2 | 0.4.21 | MIT |
 | hashbrown | 0.12.3 | MIT OR Apache-2.0 |
-| hashbrown | 0.16.1 | MIT OR Apache-2.0 |
 | hashbrown | 0.17.2 | MIT OR Apache-2.0 |
 | hashlink | 0.12.3 | MIT OR Apache-2.0 |
 | heck | 0.5.0 | MIT OR Apache-2.0 |
@@ -227,7 +226,7 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 | libdbus-sys | 0.2.7 | Apache-2.0/MIT |
 | libloading | 0.7.4 | ISC |
 | libredox | 0.1.25 | MIT |
-| libsqlite3-sys | 0.38.2 | MIT |
+| libsqlite3-sys | 0.41.0 | MIT |
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | litemap | 0.8.3 | Unicode-3.0 |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 |
@@ -247,6 +246,7 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 | ndk-sys | 0.6.0+11769913 | MIT OR Apache-2.0 |
 | new_debug_unreachable | 1.0.6 | MIT |
 | nix | 0.29.0 | MIT |
+| nix | 0.32.0 | MIT |
 | ntapi | 0.4.3 | Apache-2.0 OR MIT |
 | num | 0.4.3 | MIT OR Apache-2.0 |
 | num-bigint | 0.4.8 | MIT OR Apache-2.0 |
@@ -329,8 +329,8 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 | rfd | 0.16.1 | MIT |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
 | roxmltree | 0.21.3 | MIT OR Apache-2.0 |
-| rsqlite-vfs | 0.1.1 | MIT |
-| rusqlite | 0.40.2 | MIT |
+| rsqlite-vfs | 0.2.0 | MIT |
+| rusqlite | 0.44.0 | MIT |
 | rustc-hash | 2.1.5 | Apache-2.0 OR MIT |
 | rustix | 1.1.7 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustls | 0.23.49 | Apache-2.0 OR ISC OR MIT |
@@ -377,7 +377,7 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 | softbuffer | 0.4.8 | MIT OR Apache-2.0 |
 | soup3 | 0.5.0 | MIT |
 | soup3-sys | 0.5.0 | MIT |
-| sqlite-wasm-rs | 0.5.5 | MIT |
+| sqlite-wasm-rs | 0.7.1 | MIT |
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 |
 | static_assertions | 1.1.0 | MIT OR Apache-2.0 |
 | string_cache | 0.9.0 | MIT OR Apache-2.0 |
@@ -425,6 +425,7 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 | tracing-core | 0.1.37 | MIT |
 | tray-icon | 0.24.2 | MIT OR Apache-2.0 |
 | try-lock | 0.2.5 | MIT |
+| typed-path | 0.13.0 | MIT OR Apache-2.0 |
 | typeid | 1.0.3 | MIT OR Apache-2.0 |
 | typenum | 1.20.1 | MIT OR Apache-2.0 |
 | uds_windows | 1.2.1 | MIT |
@@ -533,7 +534,7 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 | zeroize | 1.9.2 | Apache-2.0 OR MIT |
 | zerotrie | 0.2.5 | Unicode-3.0 |
 | zerovec | 0.11.9 | Unicode-3.0 |
-| zip | 6.0.0 | MIT |
+| zip | 9.10.1 | MIT |
 | zlib-rs | 0.6.10 | Zlib |
 | zmij | 1.0.23 | MIT |
 | zopfli | 0.8.4 | Apache-2.0 |
@@ -543,7 +544,7 @@ On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImag
 
 ## Licence texts
 
-### @tauri-apps/api, anyhow, dtoa, dyn-clone, erased-serde, fdeflate, field-offset, itoa, libc, miniz_oxide, num-conv, num_enum, pin-project, pin-project-lite, portable-atomic, portable-atomic-util, proc-macro2, quote, raw-window-handle, ref-cast, rustc-hash, ryu, semver, serde, serde-untagged, serde_core, serde_json, serde_path_to_error, serde_urlencoded, simdutf8, syn, sync_wrapper, tauri, tauri-plugin-dialog, tauri-plugin-fs, tauri-plugin-opener, tauri-plugin-single-instance, tauri-runtime, tauri-runtime-wry, tauri-utils, thiserror, time, time-core, typeid, unicode-ident, utf8parse, wasm-streams
+### @tauri-apps/api, anyhow, constant_time_eq, dtoa, dyn-clone, erased-serde, fdeflate, field-offset, itoa, libc, miniz_oxide, num-conv, num_enum, pin-project, pin-project-lite, portable-atomic, portable-atomic-util, proc-macro2, quote, raw-window-handle, ref-cast, rustc-hash, ryu, semver, serde, serde-untagged, serde_core, serde_json, serde_path_to_error, serde_urlencoded, simdutf8, syn, sync_wrapper, tauri, tauri-plugin-dialog, tauri-plugin-fs, tauri-plugin-opener, tauri-plugin-single-instance, tauri-runtime, tauri-runtime-wry, tauri-utils, thiserror, time, time-core, typed-path, typeid, unicode-ident, utf8parse, wasm-streams
 
 ~~~~~~text
 Apache License
@@ -998,7 +999,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~~~
 
-### adler2, anyhow, async-channel, async-executor, async-io, async-lock, async-process, async-signal, async-task, atk, atk-sys, atomic-waker, blocking, cairo-rs, cairo-sys-rs, camino, cargo-platform, cargo_metadata, concurrent-queue, ctor, dtoa, dtor, dyn-clone, endi, erased-serde, event-listener, event-listener-strategy, fastrand, futures-lite, gdk, gdk-pixbuf, gdk-pixbuf-sys, gdk-sys, gdkwayland-sys, gdkx11, gdkx11-sys, gio, gio-sys, glib, glib-sys, gobject-sys, gtk, gtk-sys, hermit-abi, itoa, linux-raw-sys, num_enum, once_cell, ordered-stream, pango, pango-sys, parking, pin-project, pin-project-lite, piper, polling, portable-atomic, portable-atomic-util, proc-macro2, quote, ref-cast, rustc-hash, rustix, semver, serde, serde-untagged, serde_core, serde_json, serde_path_to_error, servo_arc, simd_cesu8, siphasher, syn, thiserror, tinyvec, typeid, unicode-ident, wasi, wasip2, wasm-streams, winnow, wit-bindgen, x11, x11-dl, xdg-home, zbus_names, zmij, zvariant_utils
+### adler2, anyhow, async-channel, async-executor, async-io, async-lock, async-process, async-signal, async-task, atk, atk-sys, atomic-waker, blocking, cairo-rs, cairo-sys-rs, camino, cargo-platform, cargo_metadata, concurrent-queue, ctor, dtoa, dtor, dyn-clone, endi, erased-serde, event-listener, event-listener-strategy, fastrand, futures-lite, gdk, gdk-pixbuf, gdk-pixbuf-sys, gdk-sys, gdkwayland-sys, gdkx11, gdkx11-sys, gio, gio-sys, glib, glib-sys, gobject-sys, gtk, gtk-sys, hermit-abi, itoa, linux-raw-sys, num_enum, once_cell, ordered-stream, pango, pango-sys, parking, pin-project, pin-project-lite, piper, polling, portable-atomic, portable-atomic-util, proc-macro2, quote, ref-cast, rustc-hash, rustix, semver, serde, serde-untagged, serde_core, serde_json, serde_path_to_error, servo_arc, simd_cesu8, siphasher, syn, thiserror, tinyvec, typed-path, typeid, unicode-ident, wasi, wasip2, wasm-streams, winnow, wit-bindgen, x11, x11-dl, xdg-home, zbus_names, zmij, zvariant_utils
 
 ~~~~~~text
 Permission is hereby granted, free of charge, to any
@@ -1262,7 +1263,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~~~
 
-### aes, arbitrary, async-channel, async-executor, async-io, async-lock, async-process, async-signal, async-task, atomic-waker, base64, bit-set, bit-vec, bitflags, block-buffer, block-padding, blocking, bs58, bumpalo, bytemuck, camino, cbc, cfg-if, chacha20, cipher, concurrent-queue, core-foundation, core-foundation-sys, core-graphics, core-graphics-types, cpufeatures, crossbeam-channel, crossbeam-utils, crypto-common, dbus-secret-service, digest, embed_plist, equivalent, errno, event-listener, event-listener-strategy, fastrand, filetime, flate2, fnv, form_urlencoded, futures-lite, glob, hashbrown, hashlink, heck, hermit-abi, hkdf, hmac, html5ever, httparse, httpdate, hyper-rustls, hyper-timeout, idna, idna_adapter, indexmap, inout, jni, js-sys, keyboard-types, libappindicator, linux-raw-sys, lock_api, log, lru-slab, markup5ever, mime, muda, ntapi, num, num-bigint, num-complex, num-integer, num-iter, num-rational, num-traits, once_cell, openssl-probe, ordered-stream, parking, parking_lot, parking_lot_core, percent-encoding, piper, png, polling, prost, quinn, quinn-proto, quinn-udp, regex, regex-automata, regex-syntax, roxmltree, rustix, rustls, rustls-native-certs, rustls-platform-verifier, scopeguard, secret-service, security-framework, security-framework-sys, serde_with, serialize-to-javascript, servo_arc, sha1, sha2, signal-hook-registry, simd_cesu8, siphasher, smallvec, socket2, stable_deref_trait, static_assertions, string_cache, system-configuration, system-configuration-sys, tar, tempfile, tendril, tinyvec, tray-icon, unicode-segmentation, url, utf8_iter, utf_types, uuid, wasi, wasip2, wasm-bindgen, wasm-bindgen-futures, wasm-bindgen-shared, web-sys, web_atoms, window-vibrancy, wit-bindgen, wry, xattr, zeroize
+### aes, async-channel, async-executor, async-io, async-lock, async-process, async-signal, async-task, atomic-waker, base64, bit-set, bit-vec, bitflags, block-buffer, block-padding, blocking, bs58, bumpalo, bytemuck, camino, cbc, cfg-if, chacha20, cipher, concurrent-queue, core-foundation, core-foundation-sys, core-graphics, core-graphics-types, cpufeatures, crossbeam-channel, crossbeam-utils, crypto-common, dbus-secret-service, digest, embed_plist, equivalent, errno, event-listener, event-listener-strategy, fastrand, filetime, flate2, fnv, form_urlencoded, futures-lite, glob, hashbrown, hashlink, heck, hermit-abi, hkdf, hmac, html5ever, httparse, httpdate, hyper-rustls, hyper-timeout, idna, idna_adapter, indexmap, inout, jni, js-sys, keyboard-types, libappindicator, linux-raw-sys, lock_api, log, lru-slab, markup5ever, mime, muda, ntapi, num, num-bigint, num-complex, num-integer, num-iter, num-rational, num-traits, once_cell, openssl-probe, ordered-stream, parking, parking_lot, parking_lot_core, percent-encoding, piper, png, polling, prost, quinn, quinn-proto, quinn-udp, regex, regex-automata, regex-syntax, roxmltree, rustix, rustls, rustls-native-certs, rustls-platform-verifier, scopeguard, secret-service, security-framework, security-framework-sys, serde_with, serialize-to-javascript, servo_arc, sha1, sha2, signal-hook-registry, simd_cesu8, siphasher, smallvec, socket2, stable_deref_trait, static_assertions, string_cache, system-configuration, system-configuration-sys, tar, tempfile, tendril, tinyvec, tray-icon, unicode-segmentation, url, utf8_iter, utf_types, uuid, wasi, wasip2, wasm-bindgen, wasm-bindgen-futures, wasm-bindgen-shared, web-sys, web_atoms, window-vibrancy, wit-bindgen, wry, xattr, zeroize
 
 ~~~~~~text
 Apache License
@@ -1849,38 +1850,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-~~~~~~
-
-### arbitrary
-
-~~~~~~text
-MIT License
-
-Copyright (c) 2019 Manish Goregaokar
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
 ~~~~~~
 
 ### async-broadcast
@@ -3886,6 +3855,151 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+~~~~~~
+
+### constant_time_eq, dunce
+
+~~~~~~text
+Creative Commons Legal Code
+
+CC0 1.0 Universal
+
+    CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE
+    LEGAL SERVICES. DISTRIBUTION OF THIS DOCUMENT DOES NOT CREATE AN
+    ATTORNEY-CLIENT RELATIONSHIP. CREATIVE COMMONS PROVIDES THIS
+    INFORMATION ON AN "AS-IS" BASIS. CREATIVE COMMONS MAKES NO WARRANTIES
+    REGARDING THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS
+    PROVIDED HEREUNDER, AND DISCLAIMS LIABILITY FOR DAMAGES RESULTING FROM
+    THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS PROVIDED
+    HEREUNDER.
+
+Statement of Purpose
+
+The laws of most jurisdictions throughout the world automatically confer
+exclusive Copyright and Related Rights (defined below) upon the creator
+and subsequent owner(s) (each and all, an "owner") of an original work of
+authorship and/or a database (each, a "Work").
+
+Certain owners wish to permanently relinquish those rights to a Work for
+the purpose of contributing to a commons of creative, cultural and
+scientific works ("Commons") that the public can reliably and without fear
+of later claims of infringement build upon, modify, incorporate in other
+works, reuse and redistribute as freely as possible in any form whatsoever
+and for any purposes, including without limitation commercial purposes.
+These owners may contribute to the Commons to promote the ideal of a free
+culture and the further production of creative, cultural and scientific
+works, or to gain reputation or greater distribution for their Work in
+part through the use and efforts of others.
+
+For these and/or other purposes and motivations, and without any
+expectation of additional consideration or compensation, the person
+associating CC0 with a Work (the "Affirmer"), to the extent that he or she
+is an owner of Copyright and Related Rights in the Work, voluntarily
+elects to apply CC0 to the Work and publicly distribute the Work under its
+terms, with knowledge of his or her Copyright and Related Rights in the
+Work and the meaning and intended legal effect of CC0 on those rights.
+
+1. Copyright and Related Rights. A Work made available under CC0 may be
+protected by copyright and related or neighboring rights ("Copyright and
+Related Rights"). Copyright and Related Rights include, but are not
+limited to, the following:
+
+  i. the right to reproduce, adapt, distribute, perform, display,
+     communicate, and translate a Work;
+ ii. moral rights retained by the original author(s) and/or performer(s);
+iii. publicity and privacy rights pertaining to a person's image or
+     likeness depicted in a Work;
+ iv. rights protecting against unfair competition in regards to a Work,
+     subject to the limitations in paragraph 4(a), below;
+  v. rights protecting the extraction, dissemination, use and reuse of data
+     in a Work;
+ vi. database rights (such as those arising under Directive 96/9/EC of the
+     European Parliament and of the Council of 11 March 1996 on the legal
+     protection of databases, and under any national implementation
+     thereof, including any amended or successor version of such
+     directive); and
+vii. other similar, equivalent or corresponding rights throughout the
+     world based on applicable law or treaty, and any national
+     implementations thereof.
+
+2. Waiver. To the greatest extent permitted by, but not in contravention
+of, applicable law, Affirmer hereby overtly, fully, permanently,
+irrevocably and unconditionally waives, abandons, and surrenders all of
+Affirmer's Copyright and Related Rights and associated claims and causes
+of action, whether now known or unknown (including existing as well as
+future claims and causes of action), in the Work (i) in all territories
+worldwide, (ii) for the maximum duration provided by applicable law or
+treaty (including future time extensions), (iii) in any current or future
+medium and for any number of copies, and (iv) for any purpose whatsoever,
+including without limitation commercial, advertising or promotional
+purposes (the "Waiver"). Affirmer makes the Waiver for the benefit of each
+member of the public at large and to the detriment of Affirmer's heirs and
+successors, fully intending that such Waiver shall not be subject to
+revocation, rescission, cancellation, termination, or any other legal or
+equitable action to disrupt the quiet enjoyment of the Work by the public
+as contemplated by Affirmer's express Statement of Purpose.
+
+3. Public License Fallback. Should any part of the Waiver for any reason
+be judged legally invalid or ineffective under applicable law, then the
+Waiver shall be preserved to the maximum extent permitted taking into
+account Affirmer's express Statement of Purpose. In addition, to the
+extent the Waiver is so judged Affirmer hereby grants to each affected
+person a royalty-free, non transferable, non sublicensable, non exclusive,
+irrevocable and unconditional license to exercise Affirmer's Copyright and
+Related Rights in the Work (i) in all territories worldwide, (ii) for the
+maximum duration provided by applicable law or treaty (including future
+time extensions), (iii) in any current or future medium and for any number
+of copies, and (iv) for any purpose whatsoever, including without
+limitation commercial, advertising or promotional purposes (the
+"License"). The License shall be deemed effective as of the date CC0 was
+applied by Affirmer to the Work. Should any part of the License for any
+reason be judged legally invalid or ineffective under applicable law, such
+partial invalidity or ineffectiveness shall not invalidate the remainder
+of the License, and in such case Affirmer hereby affirms that he or she
+will not (i) exercise any of his or her remaining Copyright and Related
+Rights in the Work or (ii) assert any associated claims and causes of
+action with respect to the Work, in either case contrary to Affirmer's
+express Statement of Purpose.
+
+4. Limitations and Disclaimers.
+
+ a. No trademark or patent rights held by Affirmer are waived, abandoned,
+    surrendered, licensed or otherwise affected by this document.
+ b. Affirmer offers the Work as-is and makes no representations or
+    warranties of any kind concerning the Work, express, implied,
+    statutory or otherwise, including without limitation warranties of
+    title, merchantability, fitness for a particular purpose, non
+    infringement, or the absence of latent or other defects, accuracy, or
+    the present or absence of errors, whether or not discoverable, all to
+    the greatest extent permissible under applicable law.
+ c. Affirmer disclaims responsibility for clearing rights of other persons
+    that may apply to the Work or any use thereof, including without
+    limitation any person's Copyright and Related Rights in the Work.
+    Further, Affirmer disclaims responsibility for obtaining any necessary
+    consents, permissions or other rights required for any use of the
+    Work.
+ d. Affirmer understands and acknowledges that Creative Commons is not a
+    party to this document and has no duty or obligation with respect to
+    this CC0 or use of the Work.
+~~~~~~
+
+### constant_time_eq
+
+~~~~~~text
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~~~
 
 ### cookie
@@ -6125,132 +6239,6 @@ Copyright © 2017-2018 Arm Limited
 and labelled as such in comments in the individual source files. All
 have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
-~~~~~~
-
-### dunce
-
-~~~~~~text
-Creative Commons Legal Code
-
-CC0 1.0 Universal
-
-    CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE
-    LEGAL SERVICES. DISTRIBUTION OF THIS DOCUMENT DOES NOT CREATE AN
-    ATTORNEY-CLIENT RELATIONSHIP. CREATIVE COMMONS PROVIDES THIS
-    INFORMATION ON AN "AS-IS" BASIS. CREATIVE COMMONS MAKES NO WARRANTIES
-    REGARDING THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS
-    PROVIDED HEREUNDER, AND DISCLAIMS LIABILITY FOR DAMAGES RESULTING FROM
-    THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS PROVIDED
-    HEREUNDER.
-
-Statement of Purpose
-
-The laws of most jurisdictions throughout the world automatically confer
-exclusive Copyright and Related Rights (defined below) upon the creator
-and subsequent owner(s) (each and all, an "owner") of an original work of
-authorship and/or a database (each, a "Work").
-
-Certain owners wish to permanently relinquish those rights to a Work for
-the purpose of contributing to a commons of creative, cultural and
-scientific works ("Commons") that the public can reliably and without fear
-of later claims of infringement build upon, modify, incorporate in other
-works, reuse and redistribute as freely as possible in any form whatsoever
-and for any purposes, including without limitation commercial purposes.
-These owners may contribute to the Commons to promote the ideal of a free
-culture and the further production of creative, cultural and scientific
-works, or to gain reputation or greater distribution for their Work in
-part through the use and efforts of others.
-
-For these and/or other purposes and motivations, and without any
-expectation of additional consideration or compensation, the person
-associating CC0 with a Work (the "Affirmer"), to the extent that he or she
-is an owner of Copyright and Related Rights in the Work, voluntarily
-elects to apply CC0 to the Work and publicly distribute the Work under its
-terms, with knowledge of his or her Copyright and Related Rights in the
-Work and the meaning and intended legal effect of CC0 on those rights.
-
-1. Copyright and Related Rights. A Work made available under CC0 may be
-protected by copyright and related or neighboring rights ("Copyright and
-Related Rights"). Copyright and Related Rights include, but are not
-limited to, the following:
-
-  i. the right to reproduce, adapt, distribute, perform, display,
-     communicate, and translate a Work;
- ii. moral rights retained by the original author(s) and/or performer(s);
-iii. publicity and privacy rights pertaining to a person's image or
-     likeness depicted in a Work;
- iv. rights protecting against unfair competition in regards to a Work,
-     subject to the limitations in paragraph 4(a), below;
-  v. rights protecting the extraction, dissemination, use and reuse of data
-     in a Work;
- vi. database rights (such as those arising under Directive 96/9/EC of the
-     European Parliament and of the Council of 11 March 1996 on the legal
-     protection of databases, and under any national implementation
-     thereof, including any amended or successor version of such
-     directive); and
-vii. other similar, equivalent or corresponding rights throughout the
-     world based on applicable law or treaty, and any national
-     implementations thereof.
-
-2. Waiver. To the greatest extent permitted by, but not in contravention
-of, applicable law, Affirmer hereby overtly, fully, permanently,
-irrevocably and unconditionally waives, abandons, and surrenders all of
-Affirmer's Copyright and Related Rights and associated claims and causes
-of action, whether now known or unknown (including existing as well as
-future claims and causes of action), in the Work (i) in all territories
-worldwide, (ii) for the maximum duration provided by applicable law or
-treaty (including future time extensions), (iii) in any current or future
-medium and for any number of copies, and (iv) for any purpose whatsoever,
-including without limitation commercial, advertising or promotional
-purposes (the "Waiver"). Affirmer makes the Waiver for the benefit of each
-member of the public at large and to the detriment of Affirmer's heirs and
-successors, fully intending that such Waiver shall not be subject to
-revocation, rescission, cancellation, termination, or any other legal or
-equitable action to disrupt the quiet enjoyment of the Work by the public
-as contemplated by Affirmer's express Statement of Purpose.
-
-3. Public License Fallback. Should any part of the Waiver for any reason
-be judged legally invalid or ineffective under applicable law, then the
-Waiver shall be preserved to the maximum extent permitted taking into
-account Affirmer's express Statement of Purpose. In addition, to the
-extent the Waiver is so judged Affirmer hereby grants to each affected
-person a royalty-free, non transferable, non sublicensable, non exclusive,
-irrevocable and unconditional license to exercise Affirmer's Copyright and
-Related Rights in the Work (i) in all territories worldwide, (ii) for the
-maximum duration provided by applicable law or treaty (including future
-time extensions), (iii) in any current or future medium and for any number
-of copies, and (iv) for any purpose whatsoever, including without
-limitation commercial, advertising or promotional purposes (the
-"License"). The License shall be deemed effective as of the date CC0 was
-applied by Affirmer to the Work. Should any part of the License for any
-reason be judged legally invalid or ineffective under applicable law, such
-partial invalidity or ineffectiveness shall not invalidate the remainder
-of the License, and in such case Affirmer hereby affirms that he or she
-will not (i) exercise any of his or her remaining Copyright and Related
-Rights in the Work or (ii) assert any associated claims and causes of
-action with respect to the Work, in either case contrary to Affirmer's
-express Statement of Purpose.
-
-4. Limitations and Disclaimers.
-
- a. No trademark or patent rights held by Affirmer are waived, abandoned,
-    surrendered, licensed or otherwise affected by this document.
- b. Affirmer offers the Work as-is and makes no representations or
-    warranties of any kind concerning the Work, express, implied,
-    statutory or otherwise, including without limitation warranties of
-    title, merchantability, fitness for a particular purpose, non
-    infringement, or the absence of latent or other defects, accuracy, or
-    the present or absence of errors, whether or not discoverable, all to
-    the greatest extent permissible under applicable law.
- c. Affirmer disclaims responsibility for clearing rights of other persons
-    that may apply to the Work or any use thereof, including without
-    limitation any person's Copyright and Related Rights in the Work.
-    Further, Affirmer disclaims responsibility for obtaining any necessary
-    consents, permissions or other rights required for any use of the
-    Work.
- d. Affirmer understands and acknowledges that Creative Commons is not a
-    party to this document and has no duty or obligation with respect to
-    this CC0 or use of the Work.
 ~~~~~~
 
 ### embed_plist
@@ -15932,9 +15920,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-Some files in the "tests/data" subdirectory of this repository are under other
-licences; see files named LICENSE.*.txt for details.
 ~~~~~~
 
 ### zlib-rs
