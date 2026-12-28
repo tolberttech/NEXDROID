@@ -1,0 +1,55 @@
+name: Release files
+# Copies the packages of a finished, fully passing CI run into a draft release.
+# Started by a person, who then checks the draft and publishes it.
+# Nothing is rebuilt, so users get exactly the files that were tested.
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "Version tag; its notes are in docs/releases", required: true, default: v0.1.0 }
+      run_id: { description: "Number of the passing CI run on main", required: true }
+permissions:
+  contents: write
+  actions: read
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      RUN: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the run
+        run: |
+          read -r name result branch commit < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '"\(.name) \(.conclusion) \(.head_branch) \(.head_sha)"')
+          echo "run: $name $result $branch $commit"
+          [ "$name $result $branch" = "CI success main" ]
+          [ -f "docs/releases/$TAG.md" ]
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+      - run: gh run download "$RUN" --pattern 'nexdroid-*' --dir in
+      - name: Collect
+        run: |
+          mkdir out
+          # The AppImage is left out: it carries LGPL libraries whose licence texts
+          # and source offer are not prepared yet.
+          find in -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.dmg' -o -name '*-setup.exe' -o -name '*.msi' \) -exec cp -n {} out/ \;
+          for p in linux-x64 macos-x64 macos-arm64; do
+            for tool in nexdroid nexdroid-gateway; do
+              f=$(find "in/nexdroid-$p" -type f -name "$tool")
+              chmod +x "$f"
+              tar -czf "out/$tool-$p.tar.gz" -C "$(dirname "$f")" "$tool"
+            done
+          done
+          for tool in nexdroid nexdroid-gateway; do
+            zip -qj "out/$tool-windows-x64.zip" "$(find in/nexdroid-windows-x64 -type f -name "$tool.exe")"
+          done
+          for f in THIRD_PARTY_NOTICES.md docs/sbom.cdx.json; do
+            gh api "repos/$GH_REPO/contents/$f?ref=$COMMIT" -H 'Accept: application/vnd.github.raw' > "out/$(basename "$f")"
+          done
+          cd out
+          [ "$(ls *.deb *.rpm *.dmg *-setup.exe *.msi | wc -l)" = 6 ] # every package, once
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+      # Fails if the release exists, so a published one is never changed.
+      - run: gh release create "$TAG" out/* --draft --prerelease --target "$COMMIT" --title "NEXDROID ${TAG#v}" --notes-file "docs/releases/$TAG.md"
