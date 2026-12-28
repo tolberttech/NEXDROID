@@ -182,9 +182,9 @@ impl Drop for Control {
 pub fn to_natural(x: f64, y: f64, rotation: u32, (w, h): (u32, u32)) -> (i32, i32) {
     let (x, y) = (x.clamp(0.0, 1.0), y.clamp(0.0, 1.0));
     let (u, v) = match rotation {
-        1 => (y, 1.0 - x),
+        1 => (1.0 - y, x),
         2 => (1.0 - x, 1.0 - y),
-        3 => (1.0 - y, x),
+        3 => (y, 1.0 - x),
         _ => (x, y),
     };
     ((u * (w - 1) as f64).round() as i32, (v * (h - 1) as f64).round() as i32)
@@ -426,8 +426,8 @@ mod tests {
         assert_eq!(to_natural(1.0, 1.0, 0, n), (100, 200));
         assert_eq!(to_natural(1.0, 1.0, 2, n), (0, 0));
         // 90° and 270° are inverses of each other.
-        assert_eq!(to_natural(0.0, 0.0, 1, n), (0, 200));
-        assert_eq!(to_natural(0.0, 0.0, 3, n), (100, 0));
+        assert_eq!(to_natural(0.0, 0.0, 1, n), (100, 0));
+        assert_eq!(to_natural(0.0, 0.0, 3, n), (0, 200));
         assert_eq!(to_natural(9.0, -4.0, 0, n), (100, 0));
     }
 

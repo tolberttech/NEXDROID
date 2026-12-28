@@ -158,8 +158,8 @@ async fn acceptance() {
         if !adb.shell(&serial, &["dumpsys", "input_method"]).await.unwrap().contains("mInputShown=true") {
             break;
         }
-        adb.shell(&serial, &["input", "keyevent", "111"]).await.unwrap();
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        adb.shell(&serial, &["input", "keyevent", "4"]).await.unwrap(); // Back closes only the keyboard
+        tokio::time::sleep(Duration::from_millis(1500)).await;
     }
     tokio::time::sleep(Duration::from_secs(1)).await;
     let pad = center("Touch pad");
