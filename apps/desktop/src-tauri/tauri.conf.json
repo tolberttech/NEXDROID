@@ -25,6 +25,7 @@
     "longDescription": "NEXDROID creates, runs and tests Android virtual devices. Android system images are downloaded separately from Google under Google's licence.",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "resources": { "../../../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md" },
+    "windows": { "webviewInstallMode": { "type": "embedBootstrapper" } },
     "macOS": { "minimumSystemVersion": "11.0" },
     "linux": { "deb": { "section": "devel" } }
   }

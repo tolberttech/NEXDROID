@@ -154,6 +154,29 @@ jobs:
           pgrep -f MacOS/nexdroid-desktop
           screencapture -x started.png || true
           target/release/nexdroid doctor || true
+      # Like a computer without WebView2: its version is hidden, so the installer
+      # must run Microsoft's WebView2 setup, and without PowerShell's help.
+      - name: Install the MSI without WebView2 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $id = "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+          foreach ($k in "HKLM:\SOFTWARE\WOW6432Node\$id", "HKLM:\SOFTWARE\$id", "HKCU:\SOFTWARE\$id") {
+            if (Test-Path $k) { "Hiding $k"; Remove-ItemProperty $k -Name pv -ErrorAction SilentlyContinue }
+          }
+          $msi = (Get-Item target/release/bundle/msi/*.msi).FullName
+          $r = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v msi.log" -Wait -PassThru
+          Select-String -Path msi.log -Pattern "Bootstrapper|powershell|Error 17|return value 3|Installation success" | Select-Object -Last 30 | ForEach-Object Line
+          if ($r.ExitCode -ne 0) { throw "msiexec returned $($r.ExitCode)" }
+          if (!(Select-String -Path msi.log -Pattern "InvokeBootstrapper" -Quiet)) { throw "The WebView2 setup did not run" }
+          $exe = "$env:ProgramFiles\NEXDROID\nexdroid-desktop.exe"
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 15
+          if ($p.HasExited) { throw "The application exited with $($p.ExitCode)" }
+          $p.CloseMainWindow() | Out-Null
+          if (!$p.WaitForExit(15000)) { throw "The application did not close" }
+          $r = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
+          if ($r.ExitCode -ne 0 -or (Test-Path $exe)) { throw "Uninstalling failed: $($r.ExitCode)" }
       - name: Install and start (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

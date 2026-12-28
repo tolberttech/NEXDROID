@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag: { description: "Version tag; its notes are in docs/releases", required: true, default: v0.1.0 }
-      run_id: { description: "Number of the passing CI run on main", required: true, default: "52257634845" }
+      run_id: { description: "Number of the passing CI run on main", required: true }
 permissions:
   contents: write
   actions: read

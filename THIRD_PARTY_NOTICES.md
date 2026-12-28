@@ -12,6 +12,8 @@ Android is a trademark of Google LLC. NEXDROID is not affiliated with or certifi
 
 `crates/nexdroid-core/proto` holds unmodified control-protocol definitions from the Android Emulator, copyright The Android Open Source Project, under the Apache License 2.0.
 
+The Windows installers carry Microsoft's unmodified WebView2 bootstrapper, which downloads the WebView2 runtime from Microsoft if it is missing.
+
 On Linux the application uses the system's WebKitGTK and GTK (LGPL). The AppImage carries copies of those libraries as separate, replaceable files.
 
 ## Included packages
