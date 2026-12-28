@@ -32,7 +32,7 @@ export function Workspace() {
   const shot = async () => { const p = await act(call<string>("screenshot", { id: d.id }), "Screenshot saved"); if (p) act(call("open_output", { path: p, reveal: true })); };
   const record = async () => {
     if (rec) { setRec(null); const p = await act(call<string>("stop_recording", { id: rec }), "Recording saved"); if (p) act(call("open_output", { path: p, reveal: true })); }
-    else if ((await act(call("start_recording", { id: d.id }).then(() => true)))) { setRec(d.id); toast("Recording. Android stops it after 3 minutes."); }
+    else if ((await act(call("start_recording", { id: d.id }).then(() => true)))) { setRec(d.id); toast("Recording picture and sound. It stops by itself after an hour."); }
   };
   const mapping = panel === "keys";
   return (

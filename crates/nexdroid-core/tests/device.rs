@@ -240,13 +240,14 @@ async fn acceptance() {
     assert!(t.flow(id, json!([{"do":"tap_text","text":"Add one"},{"do":"wait_for_text","text":"Count: 2"}])).await.passed);
     for turn in [1, 3, 0] {
         nx.rotate(id, turn).await.unwrap();
+        tokio::time::sleep(Duration::from_secs(5)).await; // from one landscape to the other nothing else shows it is done
         let wide = turn != 0;
         let limit = Instant::now() + Duration::from_secs(60);
         let nodes = loop {
             let n = adb.ui_dump(&serial).await.unwrap_or_default();
             // The frame carries the orientation that touches are mapped with.
             let f = c.next_frame(0, 960, 960).await.unwrap();
-            if n.iter().any(|n| n.text == "Add one" && (n.center().0 > 400) == wide) && f.is_some_and(|f| (f.width > f.height) == wide) {
+            if n.iter().any(|n| n.text == "Add one" && (n.center().0 > 400) == wide) && f.is_some_and(|f| f.rotation == turn && (f.width > f.height) == wide) {
                 break n;
             }
             assert!(Instant::now() < limit, "the app follows turn {turn}");
@@ -265,7 +266,7 @@ async fn acceptance() {
     nx.start_recording(id).await.unwrap();
     tokio::time::sleep(Duration::from_secs(4)).await;
     let video = std::fs::read(nx.stop_recording(id).await.unwrap()).unwrap();
-    assert!(video.len() > 1000 && &video[4..8] == b"ftyp" && video.windows(4).any(|w| w == b"moov"), "a finished MP4");
+    assert!(video.len() > 5000 && video.starts_with(b"\x1a\x45\xdf\xa3"), "a WebM file, got {} bytes", video.len());
     t.ok("   the screen is recorded");
 
     nx.load_snapshot(id, "one").await.unwrap();

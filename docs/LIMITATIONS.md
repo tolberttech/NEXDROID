@@ -24,7 +24,7 @@ See the [test report](TEST_REPORT.md) for exactly what ran.
 - The terminal runs one command at a time. Interactive programs do not work.
 - GPU use is not shown, because there is no reliable way to read it on all three systems.
 - *Unstable network* varies latency and speed. It does not drop packets.
-- Screen recording uses Android's own recorder: no sound.
+- Recordings are WebM files of at most one hour.
 - A 24-hour run, many simultaneous devices and very low disk space have not been tested.
 - Windows on ARM and Linux on ARM are not packaged.
 

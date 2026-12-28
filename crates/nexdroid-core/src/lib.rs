@@ -23,7 +23,7 @@ use paths::Paths;
 use sdk::Sdk;
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::HashMap,
+    collections::HashSet,
     io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -79,10 +79,10 @@ pub struct Nexdroid {
     pub sdk: Sdk,
     engine: EmulatorBackend,
     usage: Mutex<sysinfo::System>,
-    recordings: tokio::sync::Mutex<HashMap<String, tokio::process::Child>>,
+    recordings: tokio::sync::Mutex<HashSet<String>>,
 }
 
-const RECORDING: &str = "/data/local/tmp/nexdroid-recording.mp4";
+const RECORDING: &str = "nexdroid-recording.webm";
 
 impl Nexdroid {
     pub fn open(paths: Paths) -> Result<Arc<Self>> {
@@ -346,7 +346,9 @@ impl Nexdroid {
 
     pub async fn stop(&self, id: &str) -> Result<&'static str> {
         self.attach(id).await?;
-        self.recordings.lock().await.remove(id);
+        if self.recordings.lock().await.contains(id) {
+            let _ = self.stop_recording(id).await; // keep what was recorded
+        }
         self.engine.stop(id).await
     }
 
@@ -442,38 +444,38 @@ impl Nexdroid {
     }
 
     /// Android's `screenrecord` stops by itself after three minutes.
+    /// Records picture and sound with the emulator's own recorder, which works
+    /// on every Android version. It stops by itself after an hour.
     pub async fn start_recording(&self, id: &str) -> Result<()> {
         let mut r = self.recordings.lock().await;
-        if r.contains_key(id) {
+        if r.contains(id) {
             return Err(Error::Conflict("Already recording".into()));
         }
-        let mut c = self.adb().command(&self.serial(id)?)?;
-        let mut child = c.args(["shell", "screenrecord", RECORDING]).spawn()?;
-        tokio::time::sleep(Duration::from_millis(700)).await;
-        if let Some(s) = child.try_wait()?
-            && !s.success()
-        {
-            let o = child.wait_with_output().await?;
-            return Err(Error::Guest(String::from_utf8_lossy(&[o.stdout, o.stderr].concat()).trim().to_string()));
-        }
-        r.insert(id.into(), child);
+        // The recorder splits its arguments at spaces, so it gets a bare name in
+        // its working directory, the device's folder.
+        self.adb().console(&self.serial(id)?, &["screenrecord", "start", "--time-limit", "3600", "--fps", "30", RECORDING]).await?;
+        r.insert(id.into());
         Ok(())
     }
 
     pub async fn stop_recording(&self, id: &str) -> Result<PathBuf> {
-        let mut child = self.recordings.lock().await.remove(id).ok_or_else(|| Error::Conflict("Not recording".into()))?;
-        let (serial, adb) = (self.serial(id)?, self.adb());
-        // SIGINT lets screenrecord finish the MP4 file.
-        adb.shell_line(&serial, "kill -2 $(pidof screenrecord)", 20).await?;
-        let _ = tokio::time::timeout(Duration::from_secs(30), child.wait()).await;
-        let p = self.paths.media().join(format!("{}-{}.mp4", chrono::Local::now().format("%Y%m%d-%H%M%S"), id));
-        adb.pull(&serial, RECORDING, &p).await?;
-        let _ = adb.shell(&serial, &["rm", "-f", RECORDING]).await;
-        if std::fs::metadata(&p)?.len() == 0 {
-            let _ = std::fs::remove_file(&p);
-            return Err(Error::Guest("The recording is empty; this device's video encoder may not support its resolution".into()));
+        if !self.recordings.lock().await.remove(id) {
+            return Err(Error::Conflict("Not recording".into()));
         }
-        Ok(p)
+        self.adb().console(&self.serial(id)?, &["screenrecord", "stop"]).await?;
+        let from = self.paths.device_dir(id).join(RECORDING);
+        let to = self.paths.media().join(format!("{}-{}.webm", chrono::Local::now().format("%Y%m%d-%H%M%S"), id));
+        // The file is finished shortly after the command returns.
+        let mut size = 0;
+        for _ in 0..40 {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            let now = std::fs::metadata(&from).map_or(0, |m| m.len());
+            if now > 0 && now == size && std::fs::rename(&from, &to).is_ok() {
+                return Ok(to);
+            }
+            size = now;
+        }
+        Err(Error::Guest("The emulator did not write the recording; restart the device and try again".into()))
     }
 
     // ---- simulation ----
@@ -588,7 +590,7 @@ fn disk_files(dir: &Path) -> Result<Vec<PathBuf>> {
         for e in std::fs::read_dir(root.join(rel))? {
             let e = e?;
             let (name, t) = (e.file_name().to_string_lossy().into_owned(), e.file_type()?);
-            let skip = ["snapshots", "config.ini", "hardware-qemu.ini", "read-snapshot.txt", "emu-launch-params.txt", "tmpAdbCmds"];
+            let skip = ["snapshots", "config.ini", "hardware-qemu.ini", "read-snapshot.txt", "emu-launch-params.txt", "tmpAdbCmds", RECORDING];
             if skip.contains(&name.as_str()) || name.ends_with(".lock") || name.ends_with(".log") {
                 continue;
             }
