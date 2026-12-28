@@ -1,6 +1,6 @@
 # Test report
 
-Version 0.1.0, 28 December 2026. This page lists only tests that were executed. Nothing in them is mocked unless the table says so.
+Version 0.1.0, 28 December 2026. This page lists only tests that were executed. The code tested is commit 3089695, except the macOS packages (ed4c3c7), and the macOS device run and the software-mode run (7a74206). Nothing in them is mocked unless the table says so.
 
 ## Android compatibility
 
@@ -41,13 +41,13 @@ Android 8 to 10, 12, 13, 15 and 17 are offered but have not been booted by us. N
 | 15 | Permissions cannot be bypassed | An app tries to reach the computer's ADB server and is blocked | Passed |
 | 16 | AI actions return real results | Built-in commands on a real device; approval tested by hand | Passed without an AI model |
 | 17 | Failures are shown accurately | A real crash and a missing app are reported as failures | Passed |
-| 18 | Uninstalling leaves no unauthorised processes The device test finds no emulator process after shutdown. CI closes and uninstalls the Linux and Windows applications and finds no process or program left | Passed; not checked on macOS |
+| 18 | Uninstalling leaves no unauthorised processes | The device test finds no emulator process after shutdown. CI closes and uninstalls the Linux and Windows applications and finds no process or program left | Passed; not checked on macOS |
 
 ## Other tests
 
 | Test | Result |
 |---|---|
-| Core library, 29 unit tests | Passed on Linux and Windows. On macOS they last passed on commit 55af669; later runs got no Apple silicon machine from GitHub |
+| Core library, 29 unit tests | Passed on Linux, Windows and macOS |
 | AI gateway, 2 tests against a stand-in provider | Passed on all three |
 | Command-line structure, 1 test | Passed on all three |
 | Key-mapping engine, 5 tests | Passed on all three |
@@ -55,7 +55,7 @@ Android 8 to 10, 12, 13, 15 and 17 are offered but have not been booted by us. N
 | `npm audit` | No findings |
 | `cargo audit` | One accepted finding, see [Security](SECURITY.md#known-dependency-findings) |
 
-By hand in the Linux application, on Android 7.1: every page in dark mode and most in light mode, the smallest window size, starting a device with the software-mode question, dismissing an Android dialog with the mouse, terminal, live log, files, app details, installing through the assistant with approval, and mapping a key and pressing it.
+By hand in the Linux application, on Android 7.1: every page, both colour modes, the smallest window size, starting a device with the software-mode question, dismissing an Android dialog with the mouse, terminal, live log, files, app details, installing through the assistant with approval, and mapping a key and pressing it.
 
 ## Not tested
 

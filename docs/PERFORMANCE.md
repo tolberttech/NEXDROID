@@ -25,7 +25,7 @@ All five columns come from one CI run (commit ed4c3c7) on GitHub-hosted machines
 ## Reading them
 
 - **These frame rates are not good enough for games.** A picture with a quarter of the pixels is only slightly faster, so most of the time goes into Android drawing on the processor, not into sending pictures to NEXDROID. We have not measured a computer with a GPU, so NEXDROID makes no frame-rate claim.
-- Shared machines vary. Android 11 on Linux gave 7 to 12 frames per second in different runs of the same day. Treat small differences between columns as noise.
+- Shared machines vary. Android 11 on Linux gave 7 to 12 frames per second in different runs of the same day, and a later Windows run took 108 s for the first boot. Treat small differences between columns as noise.
 - Touch to picture runs from sending a touch to receiving the first picture in which the test app reacted. It leaves out drawing NEXDROID's own window and the monitor's delay.
 - When NEXDROID checks whether a device fits in memory, it adds 700 MB to the device's own memory. Android 11 to 16 used 0.6 to 0.8 GB extra here.
 - On Windows, disk use counts the full size of files, including parts that may be empty.
