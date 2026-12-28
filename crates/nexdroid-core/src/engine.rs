@@ -168,7 +168,7 @@ impl EmulatorBackend {
         let mut sys = sysinfo::System::new();
         sys.refresh_memory();
         let (total, avail) = (sys.total_memory() >> 20, sys.available_memory() >> 20);
-        let need = d.spec.ram_mb as u64 + 512; // emulator overhead
+        let need = d.spec.ram_mb as u64 + 700; // measured emulator overhead, see docs/PERFORMANCE.md
         if !o.ignore_resources && need > avail {
             return Err(Error::Host {
                 message: format!("\"{}\" needs about {need} MB of memory but only {avail} MB is available", d.spec.name),

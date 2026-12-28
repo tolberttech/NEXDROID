@@ -95,21 +95,24 @@ async fn benchmark() {
     }
 
     // Constant movement: the launcher's app list or notification shade being dragged.
-    let (mut frames, mut seq) = (0, 0);
-    let t = Instant::now();
-    let mut step = 0;
-    while t.elapsed() < Duration::from_secs(10) {
-        let phase = f64::from(step % 60) / 60.0;
-        let y = 0.01 + 0.7 * (1.0 - (2.0 * phase - 1.0).abs());
-        c.send(Input::Touch { points: vec![TouchPoint { id: 0, x: 0.5, y, down: true }] }).await.unwrap();
-        step += 1;
-        let next = tokio::time::timeout(Duration::from_millis(16), c.next_frame(seq, 1920, 1920)).await;
-        if let Ok(Ok(Some(f))) = next {
-            frames += 1;
-            seq = f.seq;
+    // The smaller picture shows how much of the cost is moving pixels.
+    for (what, edge) in [("Frames received while dragging, 1080×1920", 1920), ("Frames received while dragging, 540×960", 960)] {
+        let (mut frames, mut seq) = (0, 0);
+        let t = Instant::now();
+        let mut step = 0;
+        while t.elapsed() < Duration::from_secs(10) {
+            let phase = f64::from(step % 60) / 60.0;
+            let y = 0.01 + 0.7 * (1.0 - (2.0 * phase - 1.0).abs());
+            c.send(Input::Touch { points: vec![TouchPoint { id: 0, x: 0.5, y, down: true }] }).await.unwrap();
+            step += 1;
+            let next = tokio::time::timeout(Duration::from_millis(16), c.next_frame(seq, edge, edge)).await;
+            if let Ok(Ok(Some(f))) = next {
+                frames += 1;
+                seq = f.seq;
+            }
         }
+        out.push((what, format!("{:.0} per second", f64::from(frames) / t.elapsed().as_secs_f64())));
     }
-    out.push(("Frames received while dragging, 1080×1920", format!("{:.0} per second", f64::from(frames) / t.elapsed().as_secs_f64())));
     c.send(Input::Touch { points: vec![TouchPoint { id: 0, x: 0.5, y: 0.01, down: false }] }).await.unwrap();
 
     nx.usage(id).unwrap();
