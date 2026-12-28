@@ -44,7 +44,7 @@ jobs:
           for tool in nexdroid nexdroid-gateway; do
             zip -qj "out/$tool-windows-x64.zip" "$(find in/nexdroid-windows-x64 -type f -name "$tool.exe")"
           done
-          for f in THIRD_PARTY_NOTICES.md docs/sbom.cdx.json; do
+          for f in LICENSE THIRD_PARTY_NOTICES.md docs/sbom.cdx.json; do
             gh api "repos/$GH_REPO/contents/$f?ref=$COMMIT" -H 'Accept: application/vnd.github.raw' > "out/$(basename "$f")"
           done
           cd out

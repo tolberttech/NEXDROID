@@ -108,5 +108,5 @@ function Audit() {
 const About = () => <div className="card stack">
   <h2 style={{ margin: 0 }}>NEXDROID 0.1.0</h2>
   <p>NEXDROID runs Android with the Android Emulator, which you download from Google under Google's licence.</p>
-  <p className="dim small">NEXDROID is not affiliated with, certified by or endorsed by Google. Android is a trademark of Google LLC. Devices do not include Google Mobile Services or the Play Store. Licences of the open-source parts are listed in THIRD_PARTY_NOTICES.md.</p>
+  <p className="dim small">NEXDROID is not affiliated with, certified by or endorsed by Google. Android is a trademark of Google LLC. Devices do not include Google Mobile Services or the Play Store. NEXDROID's own code is under the MIT licence. Licences of the open-source parts are listed in THIRD_PARTY_NOTICES.md.</p>
 </div>;

@@ -54,4 +54,6 @@ On Apple silicon use images ending in `arm64-v8a`; `nexdroid sdk list` shows onl
 | `apps/desktop` | Tauri and React application |
 | `testapp` | Small Android app used by the device tests |
 
-No licence has been chosen for NEXDROID's own code yet, so by default all rights are reserved by its owner.
+## Licence
+
+NEXDROID's own code is under the [MIT licence](LICENSE). The parts it includes have their own licences, listed in [third-party notices](THIRD_PARTY_NOTICES.md). Android components are downloaded from Google under Google's licence.
