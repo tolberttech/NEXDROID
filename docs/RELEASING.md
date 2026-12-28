@@ -6,7 +6,9 @@
 2. Run `python3 scripts/licenses.py` and commit the refreshed notices and SBOM.
 3. All CI jobs must pass, including the device job on every listed Android version.
 4. Update the test report and limitations with what was really run.
-5. Tag `vX.Y.Z` and attach the CI packages to a GitHub release.
+5. Create a draft GitHub release `vX.Y.Z` whose target is the full commit id of a passing CI run on `main`. Run the *Release files* workflow with that tag and the run's number: it attaches the tested packages and their checksums. Check the draft, then publish it.
+
+The AppImage is not published: it contains LGPL libraries, and their licence texts and source offer still have to be prepared.
 
 ## Needed from the owner before a public release
 

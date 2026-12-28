@@ -23,7 +23,7 @@ Without virtualization Android still boots if you allow **software mode**, but i
 
 ## Packages
 
-The CI workflow builds these on every push. Download them from the run's *Artifacts*.
+Download them from [Releases](https://github.com/tolberttech/NEXDROID/releases). `SHA256SUMS` lists their checksums.
 
 | System | Package |
 |---|---|
@@ -31,9 +31,9 @@ The CI workflow builds these on every push. Download them from the run's *Artifa
 | macOS | `.dmg`, separate for Apple silicon and Intel |
 | Debian, Ubuntu | `sudo apt install ./NEXDROID_*.deb` |
 | Fedora, openSUSE | `sudo dnf install ./NEXDROID-*.rpm` |
-| Other Linux | `chmod +x NEXDROID_*.AppImage`, then run it |
+| Other Linux | Build from source |
 
-They are **not signed** yet. Windows SmartScreen and macOS Gatekeeper will warn; see [Releasing](RELEASING.md). The `nexdroid` CLI is a single file next to each package; put it on your `PATH`.
+They are **not signed** yet. Windows SmartScreen and macOS Gatekeeper will warn; see [Releasing](RELEASING.md). The `nexdroid` CLI is a separate download, a single file; put it on your `PATH`.
 
 ## Android components
 
