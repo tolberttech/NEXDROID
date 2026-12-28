@@ -1,11 +1,12 @@
 name: Release files
 # Copies the packages of a finished, fully passing CI run into a draft release.
+# Started by a person, who then checks the draft and publishes it.
 # Nothing is rebuilt, so users get exactly the files that were tested.
 on:
   workflow_dispatch:
     inputs:
-      tag: { description: "Tag of an existing draft release", required: true }
-      run_id: { description: "CI run on the release's commit", required: true }
+      tag: { description: "Version tag; its notes are in docs/releases", required: true, default: v0.1.0 }
+      run_id: { description: "Number of the passing CI run on main", required: true, default: "52257634845" }
 permissions:
   contents: write
   actions: read
@@ -18,14 +19,13 @@ jobs:
       TAG: ${{ inputs.tag }}
       RUN: ${{ inputs.run_id }}
     steps:
-      - name: Check the run and the draft
+      - uses: actions/checkout@v4
+      - name: Check the run
         run: |
-          read -r name result commit < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '"\(.name) \(.conclusion) \(.head_sha)"')
-          read -r draft target < <(gh release view "$TAG" --json isDraft,targetCommitish --jq '"\(.isDraft) \(.targetCommitish)"')
-          echo "run: $name $result $commit; release: draft=$draft $target"
-          [ "$name $result" = "CI success" ]
-          [ "$draft" = true ]
-          [ "$commit" = "$target" ]
+          read -r name result branch commit < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '"\(.name) \(.conclusion) \(.head_branch) \(.head_sha)"')
+          echo "run: $name $result $branch $commit"
+          [ "$name $result $branch" = "CI success main" ]
+          [ -f "docs/releases/$TAG.md" ]
           echo "COMMIT=$commit" >> "$GITHUB_ENV"
       - run: gh run download "$RUN" --pattern 'nexdroid-*' --dir in
       - name: Collect
@@ -51,4 +51,5 @@ jobs:
           [ "$(ls *.deb *.rpm *.dmg *-setup.exe *.msi | wc -l)" = 6 ] # every package, once
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
-      - run: gh release upload "$TAG" out/* --clobber
+      # Fails if the release exists, so a published one is never changed.
+      - run: gh release create "$TAG" out/* --draft --prerelease --target "$COMMIT" --title "NEXDROID ${TAG#v}" --notes-file "docs/releases/$TAG.md"
