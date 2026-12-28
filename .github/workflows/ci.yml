@@ -134,10 +134,15 @@ jobs:
         run: |
           sudo apt-get install -y ./target/release/bundle/deb/*.deb xvfb dbus-x11 imagemagick
           Xvfb :9 -screen 0 1280x820x24 & export DISPLAY=:9
+          for _ in $(seq 40); do [ -e /tmp/.X11-unix/X9 ] && break; sleep 0.5; done
           dbus-run-session nexdroid-desktop & sleep 15
-          pgrep -x nexdroid-deskto && import -window root started.png
-          pkill -x nexdroid-deskto; sudo apt-get remove -y nexdroid; sleep 2
-          ! pgrep -l nexdroid # uninstalling leaves nothing running
+          pgrep -x nexdroid-deskto # each on its own line, so a failure stops the job
+          import -window root started.png
+          pkill -x nexdroid-deskto
+          sudo apt-get remove -y nexdroid
+          sleep 2
+          if pgrep -l 'nexdroid|adb|qemu'; then echo "Still running after uninstalling"; exit 1; fi
+          if command -v nexdroid-desktop; then echo "Still installed"; exit 1; fi
           target/release/nexdroid doctor || true
       - name: Install and start (macOS)
         if: runner.os == 'macOS'
@@ -158,6 +163,12 @@ jobs:
           Start-Sleep 15
           if ($p.HasExited) { throw "The application exited with $($p.ExitCode)" }
           "Running: $($exe.FullName)"
+          $p.CloseMainWindow() | Out-Null
+          if (!$p.WaitForExit(15000)) { throw "The application did not close" }
+          Start-Process (Join-Path $exe.DirectoryName uninstall.exe) -ArgumentList "/S" -Wait
+          Start-Sleep 10 # the uninstaller hands over to a copy of itself
+          if (Get-Process nexdroid*, adb, qemu* -ErrorAction SilentlyContinue) { throw "Still running after uninstalling" }
+          if (Test-Path $exe.FullName) { throw "Still installed" }
           target/release/nexdroid.exe doctor; exit 0
       - uses: actions/upload-artifact@v4
         with:
