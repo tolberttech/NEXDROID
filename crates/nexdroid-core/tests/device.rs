@@ -33,8 +33,17 @@ impl T {
     async fn see(&self, id: &str, text: &str) -> bool {
         let s = self.nx.serial(id).unwrap();
         for _ in 0..12 {
-            if self.nx.adb().ui_dump(&s).await.is_ok_and(|n| n.iter().any(|n| n.text.contains(text))) {
+            let nodes = self.nx.adb().ui_dump(&s).await.unwrap_or_default();
+            if nodes.iter().any(|n| n.text.contains(text)) {
                 return true;
+            }
+            // An overloaded computer makes Android's own interface slow; answer as a person would.
+            if nodes.iter().any(|n| n.text.contains("isn't responding"))
+                && let Some(wait) = nodes.iter().find(|n| n.text == "Wait")
+            {
+                println!("      Android said its interface is not responding; choosing Wait");
+                let (x, y) = wait.center();
+                let _ = self.nx.adb().shell(&s, &["input", "tap", &x.to_string(), &y.to_string()]).await;
             }
             tokio::time::sleep(Duration::from_millis(700)).await;
         }

@@ -56,7 +56,7 @@ jobs:
         os: [ubuntu-latest]
         api: ["25", "30", "34", "36"]
         include:
-          - { os: macos-15-intel, api: "30" }
+          - { os: macos-15-intel, api: "25" } # slow: the runner is itself a virtual machine
           - { os: windows-latest, api: "30" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
