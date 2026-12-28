@@ -372,10 +372,13 @@ impl Run<'_> {
                 crate::adb::check_package(package)?;
                 // Compare on the guest's clock; it can differ from the host's.
                 let up: i64 = (chrono::Utc::now() - self.started_at).num_seconds();
-                let guest: i64 = adb.shell(s, &["date", "+%s"]).await?.trim().parse().unwrap_or(0);
+                let guest: i64 = adb.query(s, "date +%s", 60).await?.stdout.trim().parse().map_err(|_| Error::Guest("Could not read the device's clock".into()))?;
                 let since = format!("{}.000", guest - up - 1);
-                let log = adb.run(s, &["logcat", "-b", "crash", "-d", "-v", "epoch"], 60).await?;
-                match crash_since(&log, package, since.parse().unwrap_or(0.0)) {
+                let log = adb.query(s, "logcat -b crash -d -v epoch", 60).await?;
+                if log.code != 0 {
+                    return Err(Error::Guest(format!("Could not read the crash log: {}", log.failure())));
+                }
+                match crash_since(&log.stdout, package, since.parse().unwrap_or(0.0)) {
                     Some(l) => Err(Error::Guest(format!("{package} crashed: {l}"))),
                     None => ok("No crash since the run started"),
                 }

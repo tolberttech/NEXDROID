@@ -285,6 +285,14 @@ async fn acceptance() {
     c.delete_snapshot("one").await.unwrap();
     t.ok("12 a snapshot is restored");
 
+    let serial = nx.serial(id).unwrap();
+    let (answer, _) = tokio::join!(adb.query(&serial, "sleep 3; echo still-here", 60), async {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        adb.raw(&serial, &["reconnect"], 10).await.unwrap();
+    });
+    assert!(answer.unwrap().stdout.contains("still-here"));
+    t.ok("   a dropped ADB connection is survived");
+
     let r = t.flow(id, json!([{"do":"tap_text","text":"Crash"},{"do":"wait","ms":2500},{"do":"assert_no_crash","package":APP}])).await;
     assert!(!r.passed && r.steps[2].detail.contains("Deliberate probe crash"), "{:?}", r.steps);
     let ai = Assistant::default();
@@ -337,7 +345,9 @@ async fn acceptance() {
     assert!(t.see(id, "Count: 1").await);
     t.ok("11 app data survived the restart");
     adb.launch(&s2, APP).await.unwrap();
-    assert!(t.flow(&copy.id, json!([{"do":"tap_text","text":"Add one"},{"do":"wait_for_text","text":"Count: 2"}])).await.passed);
+    assert!(t.see(&copy.id, "Add one").await); // also answers Android's "isn't responding" dialog
+    assert!(t.flow(&copy.id, json!([{"do":"tap_text","text":"Add one"}])).await.passed);
+    assert!(t.see(&copy.id, "Count: 2").await);
     adb.uninstall(&s2, APP).await.unwrap();
     assert!(t.see(id, "Count: 1").await, "the original is unaffected by its clone");
     assert!(adb.package_details(&nx.serial(id).unwrap(), APP).await.is_ok());

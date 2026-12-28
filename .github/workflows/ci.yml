@@ -1,6 +1,7 @@
 name: CI
 on:
   push:
+    branches: [main] # pull requests cover the rest, once instead of twice
   pull_request:
   workflow_dispatch:
 permissions:

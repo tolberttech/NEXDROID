@@ -47,7 +47,7 @@ Android 8 to 10, 12, 13, 15 and 17 are offered but have not been booted by us. N
 
 | Test | Result |
 |---|---|
-| Core library, 29 unit tests | Passed on Linux, Windows and macOS |
+| Core library, 30 unit tests | Passed on Linux, Windows and macOS |
 | AI gateway, 2 tests against a stand-in provider | Passed on all three |
 | Command-line structure, 1 test | Passed on all three |
 | Key-mapping engine, 5 tests | Passed on all three |
@@ -74,4 +74,6 @@ By hand in the Linux application, on Android 7.1: every page, both colour modes,
 - Opening an app hung when the screen was off, and failed just after booting on Android 14 and 16.
 - Recording did not work on Android 7.
 - Devices could not start on a Windows computer without a `.android` folder, and could not be deleted there, because the ADB server kept the device's log open.
+- A short drop of the ADB connection was reported as a failed test step without a reason.
+- Opening an app right after a slow start gave up at the moment Android unlocked its storage.
 - Two devices started at the same moment could choose the same port.

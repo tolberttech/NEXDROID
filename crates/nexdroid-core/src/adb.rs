@@ -23,6 +23,27 @@ pub struct ShellOutput {
     pub stderr: String,
 }
 
+const LOST: &str = "The connection to the device was interrupted";
+
+impl ShellOutput {
+    /// ADB says nothing when the connection drops during a command: it ends
+    /// with 255 and no output. Before a command it names the missing device.
+    fn connection_lost(&self) -> bool {
+        let e = self.stderr.trim();
+        self.code == 255 && self.stdout.is_empty() && e.is_empty()
+            || self.code != 0 && (e.starts_with("adb: device ") || e.starts_with("error: ") && (e.ends_with("offline") || e.ends_with("closed")))
+    }
+
+    /// Why a command failed; never empty.
+    pub fn failure(&self) -> String {
+        match if self.stderr.trim().is_empty() { self.stdout.trim() } else { self.stderr.trim() } {
+            _ if self.connection_lost() => LOST.into(),
+            "" => format!("exit code {}", self.code),
+            t => t.into(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Package {
     pub name: String,
@@ -136,9 +157,23 @@ impl Adb {
         if o.code == 0 {
             Ok(o.stdout)
         } else {
-            let d = if o.stderr.trim().is_empty() { o.stdout } else { o.stderr };
-            Err(Error::Command { command: words.first().copied().unwrap_or("shell").into(), detail: d.trim().into() })
+            Err(Error::Command { command: words.first().copied().unwrap_or("shell").into(), detail: o.failure() })
         }
+    }
+
+    /// Runs a shell line that only reads, and asks again if the connection drops.
+    /// Never for commands that change something: they may already have run.
+    pub async fn query(&self, serial: &str, line: &str, secs: u64) -> Result<ShellOutput> {
+        for _ in 0..3 {
+            let o = self.shell_line(serial, line, secs).await?;
+            if !o.connection_lost() {
+                return Ok(o);
+            }
+            tracing::warn!("ADB connection to {serial} dropped; asking again");
+            let _ = self.raw(serial, &["wait-for-device"], 20).await;
+        }
+        let o = self.shell_line(serial, line, secs).await?;
+        if o.connection_lost() { Err(Error::NotRunning(LOST.into())) } else { Ok(o) }
     }
 
     /// Runs a raw shell line. Only for the user's own terminal input and for
@@ -241,21 +276,31 @@ impl Adb {
 
     pub async fn launch(&self, serial: &str, pkg: &str) -> Result<String> {
         check_package(pkg)?;
-        if !self.shell_line(serial, &format!("pm path {pkg}"), 60).await?.stdout.contains("package:") {
+        if !self.query(serial, &format!("pm path {pkg}"), 60).await?.stdout.contains("package:") {
             return Err(Error::NotFound(format!("{pkg} is not installed")));
         }
         // Just after booting, Android hides apps until it has unlocked their storage.
         let begun = Instant::now();
+        let mut unlocked: Option<Instant> = None;
         let activity = loop {
             let r = self
-                .shell_line(serial, &format!("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER {pkg}"), 60)
+                .query(serial, &format!("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER {pkg}"), 60)
                 .await?;
             if let Some(a) = r.stdout.lines().map(str::trim).rfind(|l| l.starts_with(&format!("{pkg}/"))) {
                 break a.to_string();
             }
-            let unlocked = self.prop(serial, "sys.user.0.ce_available").await.is_ok_and(|v| v == "true");
-            if begun.elapsed() > Duration::from_secs(if unlocked { 5 } else { 60 }) {
-                return Err(Error::Guest(format!("{pkg} has no screen to open, or the device is locked")));
+            if unlocked.is_none() && self.prop(serial, "sys.user.0.ce_available").await.is_ok_and(|v| v == "true") {
+                unlocked = Some(Instant::now());
+            }
+            // The list of apps follows a moment after the unlock, later on a busy computer.
+            match unlocked {
+                Some(t) if t.elapsed() > Duration::from_secs(15) => {
+                    return Err(Error::Guest(format!("{pkg} has no screen to open")));
+                }
+                None if begun.elapsed() > Duration::from_secs(60) => {
+                    return Err(Error::Guest("The device is still locked".into()));
+                }
+                _ => {}
             }
             tokio::time::sleep(Duration::from_millis(500)).await;
         };
@@ -547,6 +592,17 @@ fn parse_ps(out: &str) -> Vec<Process> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_dropped_connection_is_not_a_failed_command() {
+        let o = |code, out: &str, err: &str| ShellOutput { code, stdout: out.into(), stderr: err.into() };
+        // Recorded from ADB while its connection was cut.
+        assert_eq!(o(255, "", "").failure(), LOST);
+        assert_eq!(o(1, "", "adb: device 'emulator-5554' not found\n").failure(), LOST);
+        assert_eq!(o(1, "", "").failure(), "exit code 1");
+        assert_eq!(o(1, "", "ls: /x: No such file").failure(), "ls: /x: No such file");
+        assert!(!o(0, "", "").connection_lost());
+    }
 
     #[test]
     fn guest_quoting_is_injection_safe() {
