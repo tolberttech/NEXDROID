@@ -109,6 +109,10 @@ async fn acceptance() {
     let limit = Instant::now() + Duration::from_secs(90);
     while !drawn && Instant::now() < limit {
         let Some(f) = c.next_frame(seq, 960, 960).await.unwrap() else { continue };
+        if f.width == 0 {
+            seq = f.seq;
+            continue;
+        }
         assert!(f.width >= 500 && f.rgba.len() == (f.width * f.height * 4) as usize);
         seq = f.seq;
         drawn = f.rgba.as_chunks::<4>().0.iter().any(|p| p[..3] != f.rgba[..3]);
@@ -224,6 +228,36 @@ async fn acceptance() {
     c.save_snapshot("one").await.unwrap();
     adb.launch(&serial, APP).await.unwrap();
     assert!(t.flow(id, json!([{"do":"tap_text","text":"Add one"},{"do":"wait_for_text","text":"Count: 2"}])).await.passed);
+    for turn in [1, 3, 0] {
+        nx.rotate(id, turn).await.unwrap();
+        let wide = turn != 0;
+        let limit = Instant::now() + Duration::from_secs(60);
+        let nodes = loop {
+            let n = adb.ui_dump(&serial).await.unwrap_or_default();
+            // The frame carries the orientation that touches are mapped with.
+            let f = c.next_frame(0, 960, 960).await.unwrap();
+            if n.iter().any(|n| n.text == "Add one" && (n.center().0 > 400) == wide) && f.is_some_and(|f| (f.width > f.height) == wide) {
+                break n;
+            }
+            assert!(Instant::now() < limit, "the app follows turn {turn}");
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        };
+        let at = |what: &str| nodes.iter().find(|n| n.text.starts_with(what)).unwrap();
+        let before: u32 = at("Count: ").text[7..].parse().unwrap();
+        let (w, h) = if wide { (960.0, 540.0) } else { (540.0, 960.0) };
+        let p = (at("Add one").center().0 as f64 / w, at("Add one").center().1 as f64 / h);
+        touch(0, p, true).await;
+        touch(0, p, false).await;
+        assert!(t.see(id, &format!("Count: {}", before + 1)).await, "touch after turn {turn}");
+    }
+    t.ok("   touches land correctly in landscape, both ways round");
+
+    nx.start_recording(id).await.unwrap();
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    let video = std::fs::read(nx.stop_recording(id).await.unwrap()).unwrap();
+    assert!(video.len() > 1000 && &video[4..8] == b"ftyp" && video.windows(4).any(|w| w == b"moov"), "a finished MP4");
+    t.ok("   the screen is recorded");
+
     nx.load_snapshot(id, "one").await.unwrap();
     assert_eq!(nx.isolation(id), Isolation::Active);
     assert!(t.see(id, "Count: 1").await, "state from before the snapshot returns");

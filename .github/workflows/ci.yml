@@ -55,7 +55,7 @@ jobs:
           n=target/debug/nexdroid
           $n doctor || true
           $n sdk accept android-sdk-license
-          image=$($n --json sdk list | jq -r --arg a "$NEXDROID_E2E_API" '[.components[].component.path | select(startswith("system-images;android-" + $a + ";default;"))][0]')
+          image=$($n --json sdk list | jq -r --arg a "$NEXDROID_E2E_API" '[.components[].path | select(startswith("system-images;android-" + $a + ";default;"))][0]')
           $n sdk install platform-tools emulator "$image"
       - run: cargo test -p nexdroid-core --test device -- --ignored --nocapture
       - if: always()

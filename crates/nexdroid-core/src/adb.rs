@@ -230,6 +230,11 @@ impl Adb {
     }
 
     /// Starts the launcher activity and confirms that the process exists.
+    /// Turns the screen on and leaves the lock screen, if there is no PIN.
+    pub async fn wake(&self, serial: &str) -> Result<()> {
+        self.shell_line(serial, "input keyevent 224; wm dismiss-keyguard", 60).await.map(|_| ())
+    }
+
     pub async fn launch(&self, serial: &str, pkg: &str) -> Result<String> {
         check_package(pkg)?;
         let r = self
@@ -242,6 +247,8 @@ impl Adb {
             .rfind(|l| l.starts_with(&format!("{pkg}/")))
             .ok_or_else(|| Error::Guest(format!("{pkg} is not installed or has no launcher activity")))?
             .to_string();
+        // With the screen off, `am start -W` waits for a first frame that never comes.
+        self.wake(serial).await?;
         let o = self.raw(serial, &["shell", "am", "start", "-W", "-n", &quote(&activity)], 180).await?;
         let out = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
         if let Some(e) = out.lines().find(|l| l.trim_start().starts_with("Error")) {

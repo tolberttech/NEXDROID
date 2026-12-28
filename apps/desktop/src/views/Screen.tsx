@@ -17,6 +17,7 @@ export function Screen({ device, keymap, mapping, onStats, children }: { device:
   const [room, setRoom] = useState({ w: 0, h: 0 });
   const [shape, setShape] = useState({ w: device.width, h: device.height });
   const [seen, setSeen] = useState(false);
+  const [asleep, setAsleep] = useState(false);
   const { id } = device;
 
   useEffect(() => {
@@ -38,9 +39,11 @@ export function Screen({ device, keymap, mapping, onStats, children }: { device:
         try {
           const b = await call<ArrayBuffer>("frame", { id, after, width: wanted, height: wanted });
           if (!on) return;
-          if (b.byteLength > 16) {
+          if (b.byteLength >= 16) {
             const [seq, w, h] = new Uint32Array(b, 0, 4);
             after = seq;
+            setAsleep(!w);
+            if (!w) continue;
             const c = canvas.current!;
             if (c.width !== w || c.height !== h) {
               c.width = w; c.height = h;
@@ -110,7 +113,8 @@ export function Screen({ device, keymap, mapping, onStats, children }: { device:
           onPointerUp={(e) => { if (e.button !== 0) { engine.current?.key(`Mouse${e.button}`, false); return; } if (mouse.current) { mouse.current = false; touch([{ id: 0, ...at(e), down: false }]); } }}
           onPointerCancel={(e) => { if (mouse.current) { mouse.current = false; touch([{ id: 0, ...at(e), down: false }]); } }}
           onContextMenu={(e) => e.preventDefault()} onKeyDown={(e) => key(e, true)} onKeyUp={(e) => key(e, false)} onBlur={() => engine.current?.release()} />
-        {!seen && <div className="overlay" style={{ display: "grid", placeItems: "center", color: "#d7e3f7" }}>Waiting for the first frame</div>}
+        {asleep && <div className="overlay" style={{ display: "grid", placeContent: "center", justifyItems: "center", gap: 12, color: "#d7e3f7", background: "#050c1a" }}>The device's screen is off.<button className="b primary" onClick={() => call("wake", { id }).catch(() => {})}>Wake device</button></div>}
+        {!seen && !asleep && <div className="overlay" style={{ display: "grid", placeItems: "center", color: "#d7e3f7" }}>Waiting for the first frame</div>}
         {children}
       </div>
     </div>

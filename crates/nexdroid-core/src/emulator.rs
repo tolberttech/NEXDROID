@@ -283,8 +283,8 @@ impl Control {
             };
             while let Some(Ok(img)) = s.next().await {
                 let Some(fmt) = img.format else { continue };
-                // The emulator sends 0×0 while the display is off.
-                if fmt.width == 0 || img.image.len() != (fmt.width * fmt.height * 4) as usize {
+                // 0×0 means the display is off; it is passed on so that no stale picture stays up.
+                if img.image.len() != (fmt.width * fmt.height * 4) as usize {
                     continue;
                 }
                 tx.send_modify(|cur| {

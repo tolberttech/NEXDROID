@@ -192,6 +192,9 @@ pub async fn run(nx: &Nexdroid, wf: &Workflow, device: &str) -> Result<Report> {
     let id = crate::device::new_id();
     let dir = nx.paths.reports().join(&id);
     std::fs::create_dir_all(&dir)?;
+    if nx.is_running(device) {
+        nx.adb().wake(&nx.serial(device)?).await?;
+    }
     let started = Instant::now();
     let now = chrono::Utc::now();
     let mut r = Run {

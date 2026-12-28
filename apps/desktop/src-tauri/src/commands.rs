@@ -309,6 +309,10 @@ async fn save_snapshot(s: S<'_>, id: String, name: String) -> Result<()> {
     s.nx.control(&id).await?.save_snapshot(&name).await
 }
 #[tauri::command]
+async fn wake(s: S<'_>, id: String) -> Result<()> {
+    s.nx.adb().wake(&s.nx.serial(&id)?).await
+}
+#[tauri::command]
 async fn load_snapshot(s: S<'_>, id: String, name: String) -> Result<()> {
     let r = s.nx.load_snapshot(&id, &name).await;
     s.nx.audited("user", "restore_snapshot", &format!("{id} {name}"), r)
@@ -463,7 +467,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
     tauri::generate_handler![
         host_report, templates, networks, images, setup_status, catalog, accept_license, install_component, remove_image,
         devices, create_device, update_device, delete_device, clone_device, backup_device, restore_device,
-        start_device, stop_device, restart_device, frame, input,
+        start_device, stop_device, restart_device, frame, input, wake,
         inspect_apk, install_apk, packages, package_details, launch_app, stop_app, uninstall_app, clear_app, set_permission, export_apk,
         list_dir, push_file, pull_file, delete_path, make_dir,
         screenshot, start_recording, stop_recording, shell, start_log, stop_log, processes, crashes, connections,
