@@ -3,7 +3,7 @@
 ## Not verified yet
 
 - **Hardware-accelerated performance on a real desktop with a GPU.** Development ran on a server without one.
-- **Windows and macOS with a running device.** The code and packages are built and unit-tested there by CI; nobody has booted a device on them.
+- **The Windows and macOS application windows in use.** CI installs and starts them, and runs a real device through the same engine on Windows and Intel Macs, but nobody has clicked through the interface there. **No device has been started on Apple silicon at all.**
 - **A live AI provider**, gamepads, real webcam and microphone.
 
 See the [test report](TEST_REPORT.md) for exactly what ran.
@@ -25,6 +25,9 @@ See the [test report](TEST_REPORT.md) for exactly what ran.
 - GPU use is not shown, because there is no reliable way to read it on all three systems.
 - *Unstable network* varies latency and speed. It does not drop packets.
 - Recordings are WebM files of at most one hour.
+- Backup and restore are slow, because empty parts of the disk are read too. With one start of the restored device they took 1 to 2 minutes on Linux, 4 on Windows and 8.5 on a slow Mac.
+- The ADB server keeps running after NEXDROID closes, as it does with other Android tools. `adb kill-server` ends it.
+- Devices keep running when the window is closed.
 - A 24-hour run, many simultaneous devices and very low disk space have not been tested.
 - Windows on ARM and Linux on ARM are not packaged.
 

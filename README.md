@@ -4,6 +4,8 @@ Android, without boundaries. NEXDROID is a desktop application and command-line 
 
 It boots genuine Android (AOSP images from Google) with the official Android Emulator as its engine, and adds device management, an integrated screen with key mapping, app and file management, developer tools, visual test automation and an assistant that performs real actions with your approval.
 
+![Android 7.1 running in NEXDROID](docs/images/screen.png)
+
 > NEXDROID is not made, endorsed or certified by Google. Android is a trademark of Google LLC. NEXDROID contains no Google software: it downloads Android components from Google after you accept Google's licence. Images with the Play Store are not offered.
 
 **Status: 0.1, early.** What has been verified, on what, and what has not is in [the test report](docs/TEST_REPORT.md). Read [known limitations](docs/LIMITATIONS.md) before relying on it.

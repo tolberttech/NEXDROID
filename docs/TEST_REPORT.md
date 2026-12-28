@@ -8,12 +8,15 @@ One acceptance test (`crates/nexdroid-core/tests/device.rs`) drives a real devic
 
 | Android | Computer | Acceleration | Result |
 |---|---|---|---|
-| 7.1 (API 25) | Linux, 4 cores | None, software mode | Passed, 10 min 27 s |
+| 7.1 (API 25) | Linux, 4 cores | None, software mode | Passed, 12 min 11 s |
+| 7.1 (API 25) | Linux, GitHub runner | KVM | Passed |
 | 11 (API 30) | Linux, GitHub runner | KVM | Passed |
 | 14 (API 34) | Linux, GitHub runner | KVM | Passed |
 | 16 (API 36) | Linux, GitHub runner | KVM | Passed |
-| 11 (API 30) | Windows, GitHub runner | WHPX | @WIN@ |
-| @MACV@ | macOS on Intel, GitHub runner | Hypervisor.framework | @MAC@ |
+| 11 (API 30) | Windows, GitHub runner | WHPX | Passed |
+| 7.1 (API 25) | macOS 15 on Intel, GitHub runner | Hypervisor.framework | Passed |
+
+On the slow macOS runner, Android 11 took 6.5 minutes to boot and then reported that its own interface was not responding, so that run failed. The macOS test now uses Android 7.1.
 
 Android 8 to 10, 12, 13, 15 and 17 are offered but have not been booted by us. No device has been run on Apple silicon, and none on a computer with a GPU.
 
@@ -21,7 +24,7 @@ Android 8 to 10, 12, 13, 15 and 17 are offered but have not been booted by us. N
 
 | # | Criterion | How it is checked | Status |
 |---|---|---|---|
-| 1 | Installation succeeds | CI installs the `.deb`, the Windows installer and the macOS app on clean machines | Passed |
+| 1 | Installation succeeds | CI installs the `.deb`, the Windows installer and the macOS app (Intel and Apple silicon) on clean machines | Passed |
 | 2 | The application opens | The installed application must still run after 15 seconds | Passed |
 | 3 | Virtualization support is detected | Correct on machines with KVM, WHPX, Hypervisor.framework, and none | Passed |
 | 4 | A device starts | Waits for Android's own boot signal and reads its version | Passed |
@@ -34,17 +37,17 @@ Android 8 to 10, 12, 13, 15 and 17 are offered but have not been booted by us. N
 | 11 | Data survives a restart | The app's counter after shutdown and boot | Passed |
 | 12 | Snapshots restore | The counter returns to its earlier value; isolation is active afterwards | Passed |
 | 13 | Several devices run independently | Two at once; uninstalling on one leaves the other's data | Passed with two |
-| 14 | Resource limits are respected | Use is measured; starting without enough memory is refused | Measured; the refusal was not exercised |
+| 14 | Resource limits are respected | Use is measured; starting without enough memory is refused | Passed |
 | 15 | Permissions cannot be bypassed | An app tries to reach the computer's ADB server and is blocked | Passed |
 | 16 | AI actions return real results | Built-in commands on a real device; approval tested by hand | Passed without an AI model |
 | 17 | Failures are shown accurately | A real crash and a missing app are reported as failures | Passed |
-| 18 | Uninstalling leaves no unauthorised processes | | **Not tested** |
+| 18 | Uninstalling leaves no unauthorised processes The device test finds no emulator process after shutdown. CI closes and uninstalls the Linux and Windows applications and finds no process or program left | Passed; not checked on macOS |
 
 ## Other tests
 
 | Test | Result |
 |---|---|
-| Core library, 29 unit tests | Passed on Linux, Windows and macOS |
+| Core library, 29 unit tests | Passed on Linux and Windows. On macOS they last passed on commit 55af669; later runs got no Apple silicon machine from GitHub |
 | AI gateway, 2 tests against a stand-in provider | Passed on all three |
 | Command-line structure, 1 test | Passed on all three |
 | Key-mapping engine, 5 tests | Passed on all three |
@@ -59,7 +62,6 @@ By hand in the Linux application, on Android 7.1: every page in dark mode and mo
 - The application window on Windows and macOS beyond starting. Only its engine was tested there.
 - Real games, gamepads, webcam, microphone, sound quality.
 - A live AI provider.
-- Backup and restore on a real device; a unit test covers copying and independence.
 - More than two devices at once, a 24-hour run, very low disk space.
 - Screen readers.
 
@@ -71,5 +73,5 @@ By hand in the Linux application, on Android 7.1: every page in dark mode and mo
 - *Offline* did nothing to Wi-Fi on Android 7.
 - Opening an app hung when the screen was off, and failed just after booting on Android 14 and 16.
 - Recording did not work on Android 7.
-- Devices could not start on a Windows computer without a `.android` folder, and could not be deleted there.
+- Devices could not start on a Windows computer without a `.android` folder, and could not be deleted there, because the ADB server kept the device's log open.
 - Two devices started at the same moment could choose the same port.
