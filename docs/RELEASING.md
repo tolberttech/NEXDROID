@@ -14,7 +14,6 @@ The AppImage is not published: it contains LGPL libraries, and their licence tex
 
 | Item | Why |
 |---|---|
-| A licence for NEXDROID's own code | The repository is public but grants no rights today |
 | Windows code-signing certificate | Avoids SmartScreen warnings. Set `bundle.windows` in `tauri.conf.json` |
 | Apple Developer ID and notarisation credentials | macOS blocks unsigned downloads by default |
 | Updater key pair (`npx tauri signer generate`) and a hosting address | Turns on automatic updates. The private key belongs in CI secrets, never in the repository |
