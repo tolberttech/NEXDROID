@@ -209,6 +209,7 @@ impl EmulatorBackend {
         tokio::spawn(async move {
             let id = d.id.clone();
             let mut isolated = false;
+            let mut retry_at = Instant::now();
             loop {
                 tokio::time::sleep(Duration::from_millis(1000)).await;
                 if !self.alive(&id) {
@@ -218,7 +219,20 @@ impl EmulatorBackend {
                     let s = if stopping || booted { DeviceState::Stopped } else { DeviceState::Failed { reason: self.failure(&id) } };
                     return self.set_state(&id, s);
                 }
-                if self.with(&id, |r| r.booted || matches!(r.transition, Some(DeviceState::Stopping))) {
+                if self.with(&id, |r| matches!(r.transition, Some(DeviceState::Stopping))) {
+                    continue;
+                }
+                if self.with(&id, |r| r.booted) {
+                    // A slow host can be too busy at first; keep trying until the rules hold.
+                    if Instant::now() >= retry_at
+                        && self.with(&id, |r| matches!(r.isolation, Some(Isolation::Unavailable(_))))
+                        && let Ok(serial) = self.serial(&id)
+                    {
+                        if self.isolate(&d, &serial).await {
+                            self.note(&id, "info", "Host isolation is now active".into());
+                        }
+                        retry_at = Instant::now() + Duration::from_secs(20);
+                    }
                     continue;
                 }
                 let Ok(serial) = self.serial(&id) else { continue };
@@ -242,7 +256,7 @@ impl EmulatorBackend {
         let s = if d.spec.allow_host_access {
             Isolation::DisabledByUser
         } else {
-            match self.adb.shell_line(serial, FIREWALL, 60).await {
+            match self.adb.shell_line(serial, FIREWALL, 90).await {
                 Ok(o) if o.stdout.contains("nexdroid-isolated") => Isolation::Active,
                 Ok(o) => Isolation::Unavailable(
                     if o.stderr.trim().is_empty() { "The guest firewall rules did not take effect".into() } else { o.stderr.trim().chars().take(300).collect() },

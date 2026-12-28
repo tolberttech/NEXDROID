@@ -172,7 +172,7 @@ function Controls({ id }: { id: string }) {
   const [net, setNet] = useState("wifi");
   const [custom, setCustom] = useState({ up: 1000, down: 5000, min: 50, max: 100 });
   const [bat, setBat] = useState({ level: 100, charging: true });
-  const [gps, setGps] = useState({ lat: "6.3156", lon: "-10.8074" });
+  const [gps, setGps] = useState({ lat: "", lon: "" });
   const [tilt, setTilt] = useState({ x: 0, y: 0, z: 0 });
   const [light, setLight] = useState(100);
   const [snaps, setSnaps] = useState<Snapshot[]>([]);
@@ -219,8 +219,8 @@ function Controls({ id }: { id: string }) {
       </section>
       <section>
         <h3>Location <span className="dim small">simulated</span></h3>
-        <div className="fields"><label className="f">Latitude<input value={gps.lat} onChange={(e) => setGps({ ...gps, lat: e.target.value })} /></label><label className="f">Longitude<input value={gps.lon} onChange={(e) => setGps({ ...gps, lon: e.target.value })} /></label></div>
-        <button className="b" onClick={() => act(call("set_gps", { id, latitude: Number(gps.lat || NaN), longitude: Number(gps.lon || NaN), altitude: 0 }), "Location set")}>Set location</button>
+        <div className="fields"><label className="f">Latitude<input inputMode="decimal" placeholder="37.4220" value={gps.lat} onChange={(e) => setGps({ ...gps, lat: e.target.value })} /></label><label className="f">Longitude<input inputMode="decimal" placeholder="-122.0841" value={gps.lon} onChange={(e) => setGps({ ...gps, lon: e.target.value })} /></label></div>
+        <button className="b" disabled={!gps.lat.trim() || !gps.lon.trim() || !(Math.abs(Number(gps.lat)) <= 90 && Math.abs(Number(gps.lon)) <= 180)} onClick={() => act(call("set_gps", { id, latitude: Number(gps.lat || NaN), longitude: Number(gps.lon || NaN), altitude: 0 }), "Location set")}>Set location</button>
       </section>
       <section>
         <h3>Motion and light <span className="dim small">simulated</span></h3>

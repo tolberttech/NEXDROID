@@ -192,9 +192,11 @@ impl Adb {
     }
 
     pub async fn packages(&self, serial: &str) -> Result<Vec<Package>> {
-        let third = self.shell(serial, &["pm", "list", "packages", "-3"]).await?;
+        let (third, all) = tokio::try_join!(
+            self.shell(serial, &["pm", "list", "packages", "-3"]),
+            self.shell(serial, &["pm", "list", "packages", "-f"]),
+        )?;
         let third: std::collections::HashSet<_> = third.lines().filter_map(|l| l.strip_prefix("package:")).collect();
-        let all = self.shell(serial, &["pm", "list", "packages", "-f"]).await?;
         let mut v: Vec<_> = all
             .lines()
             .filter_map(|l| l.strip_prefix("package:")?.rsplit_once('='))
@@ -208,6 +210,15 @@ impl Adb {
         check_package(pkg)?;
         let dump = self.shell(serial, &["dumpsys", "package", pkg]).await?;
         let mut d = parse_package(pkg, &dump).ok_or_else(|| Error::NotFound(format!("{pkg} is not installed")))?;
+        if d.permissions.iter().any(|p| p.granted.is_none()) {
+            // Older Android versions omit runtime permissions nobody has granted yet.
+            let dangerous = self.shell(serial, &["pm", "list", "permissions", "-g", "-d"]).await?;
+            for p in d.permissions.iter_mut().filter(|p| p.granted.is_none()) {
+                if dangerous.lines().any(|l| l.trim().strip_prefix("permission:") == Some(&p.name)) {
+                    (p.runtime, p.granted) = (true, Some(false));
+                }
+            }
+        }
         d.running = self.pid_of(serial, pkg).await?.is_some();
         Ok(d)
     }

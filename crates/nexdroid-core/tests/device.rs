@@ -11,6 +11,7 @@ use nexdroid_core::{
     device::{Camera, DeviceSpec, Gpu},
     emulator::{Input, TouchPoint},
     engine::{DeviceState, Isolation, StartOptions},
+    events::Event,
     paths::Paths,
 };
 use serde_json::json;
@@ -103,9 +104,16 @@ async fn acceptance() {
 
     assert_eq!(nx.isolation(id), Isolation::Active);
     let c = nx.control(id).await.unwrap();
-    let f = c.next_frame(0, 960, 960).await.unwrap().expect("a frame");
-    assert!(f.width >= 500 && f.rgba.len() == (f.width * f.height * 4) as usize);
-    assert!(f.rgba.chunks_exact(4).any(|p| p[..3] != f.rgba[..3]), "the picture is not blank");
+    // Android reports "booted" a little before its launcher first draws.
+    let (mut seq, mut drawn) = (0, false);
+    let limit = Instant::now() + Duration::from_secs(90);
+    while !drawn && Instant::now() < limit {
+        let Some(f) = c.next_frame(seq, 960, 960).await.unwrap() else { continue };
+        assert!(f.width >= 500 && f.rgba.len() == (f.width * f.height * 4) as usize);
+        seq = f.seq;
+        drawn = f.rgba.chunks_exact(4).any(|p| p[..3] != f.rgba[..3]);
+    }
+    assert!(drawn, "the picture never stopped being blank");
     t.ok("5  the guest framebuffer is streamed");
 
     nx.install_apk(id, &apk, false).await.unwrap();
@@ -169,6 +177,23 @@ async fn acceptance() {
     assert!(png.starts_with(b"\x89PNG") && png.len() > 5000);
     t.ok("10 a screenshot is saved");
 
+    let mut rx = nx.bus.subscribe();
+    let log = nx.follow_log(id, "*:V").unwrap();
+    adb.shell(&serial, &["log", "-t", "nexdroid", "live-marker"]).await.unwrap();
+    let found = tokio::time::timeout(Duration::from_secs(30), async {
+        loop {
+            match rx.recv().await {
+                Ok(Event::Log { lines, .. }) if lines.iter().any(|l| l.contains("live-marker")) => return true,
+                Ok(Event::LogClosed { .. }) => return false,
+                _ => {}
+            }
+        }
+    })
+    .await;
+    assert_eq!(found, Ok(true), "the log is followed live");
+    log.abort();
+    t.ok("   the device log is followed live");
+
     let tmp = tempfile::tempdir().unwrap();
     let (a, b) = (tmp.path().join("héllo it's.txt"), tmp.path().join("back.txt"));
     std::fs::write(&a, "round trip").unwrap();
@@ -179,7 +204,7 @@ async fn acceptance() {
     t.ok("   files copy both ways");
 
     c.set_battery(23, false).await.unwrap();
-    c.set_gps(6.3156, -10.8074, 0.0).await.unwrap();
+    c.set_gps(37.422, -122.0841, 0.0).await.unwrap();
     nx.set_network(id, "slow").await.unwrap();
     tokio::time::sleep(Duration::from_secs(2)).await;
     assert!(adb.shell(&serial, &["dumpsys", "battery"]).await.unwrap().contains("level: 23"));

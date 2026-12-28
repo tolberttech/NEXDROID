@@ -545,8 +545,10 @@ impl Nexdroid {
         use tokio::io::{AsyncBufReadExt, BufReader};
         let mut child = self.adb().logcat(&self.serial(id)?, filter)?;
         let (bus, id) = (self.bus.clone(), id.to_string());
+        let mut lines = BufReader::new(child.stdout.take().expect("stdout is piped")).split(b'\n');
         Ok(tokio::spawn(async move {
-            let mut lines = BufReader::new(child.stdout.take().expect("stdout is piped")).split(b'\n');
+            // Dropping the child kills logcat, so the task must own all of it.
+            let _child = child;
             let mut batch: Vec<String> = Vec::new();
             loop {
                 let next = tokio::time::timeout(Duration::from_millis(120), lines.next_segment()).await;

@@ -60,7 +60,7 @@ function Browser({ d }: { d: Device }) {
           <tr key={e.name}>
             <td><span className="row" style={{ flexWrap: "nowrap" }}>{e.kind === "file" ? <File size={15} /> : <Folder size={15} />}{e.kind === "file" || e.kind === "special" ? e.name : <button className="link" onClick={() => setPath(join(path, e.name))}>{e.name}</button>}{e.link && <span className="dim small">to {e.link}</span>}</span></td>
             <td className="n">{e.kind === "file" ? bytes(e.size) : ""}</td><td className="small dim">{e.modified}</td><td className="mono dim">{e.mode}</td>
-            <td className="n"><button className="b" disabled={!!busy || e.kind === "special"} onClick={() => pull(e)}>Copy here</button> <button className="b danger" onClick={() => setDel(e)}>Delete</button></td>
+            <td className="n"><button className="b" disabled={!!busy || e.kind === "special"} onClick={() => pull(e)}>Save to computer</button> <button className="b danger" onClick={() => setDel(e)}>Delete</button></td>
           </tr>))}</tbody></table></div>
       )}
     </div>
