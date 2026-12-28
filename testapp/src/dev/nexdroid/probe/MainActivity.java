@@ -72,6 +72,8 @@ public class MainActivity extends Activity {
         pad.setContentDescription("Touch pad");
         pad.setOnTouchListener(new View.OnTouchListener() {
             public boolean onTouch(View v, MotionEvent e) {
+                boolean up = e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL;
+                v.setBackgroundColor(up ? 0xFF12305C : 0xFF22D3EE); // lets a benchmark time touches
                 maxPointers = Math.max(maxPointers, e.getPointerCount());
                 touch.setText("Pointers: " + maxPointers + " at " + (int) e.getRawX() + "," + (int) e.getRawY());
                 return true;

@@ -185,7 +185,7 @@ impl EmulatorBackend {
     }
 
     fn log_path(&self, id: &str) -> PathBuf {
-        self.paths.device_dir(id).join("nexdroid-emulator.log")
+        self.paths.emulator_log(id)
     }
 
     /// The emulator's own words about why it stopped.
@@ -396,6 +396,15 @@ impl Backend for EmulatorBackend {
             std::fs::create_dir_all(home.join(".android"))?;
         }
 
+        // The ADB server outlives devices. Started by the emulator, it would inherit
+        // the emulator's open files, and Windows could then not delete the device.
+        let mut adb = tokio::process::Command::from(host::quiet(self.sdk.adb()));
+        adb.arg("start-server").current_dir(&self.paths.root).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        match tokio::time::timeout(Duration::from_secs(20), adb.status()).await {
+            Ok(Ok(s)) if s.success() => {}
+            other => tracing::warn!("adb start-server: {other:?}"), // the emulator tries again itself
+        }
+
         let log = std::fs::File::create(self.log_path(&d.id))?;
         let mut c = host::quiet(&exe);
         c.arg(format!("@{}", avd_name(&d.id)))
@@ -405,8 +414,7 @@ impl Backend for EmulatorBackend {
             .args(["-grpc", &grpc.to_string(), "-grpc-use-token"])
             .args(["-gpu", d.spec.gpu_arg()])
             .args(["-memory", &d.spec.ram_mb.to_string(), "-cores", &d.spec.cores.to_string()])
-            // Not the device's own folder: an ADB server started by the emulator
-            // stays behind here, and Windows would refuse to delete the device.
+            // Not the device's own folder, which a leftover helper would keep in use.
             .current_dir(self.paths.avd())
             .env("ANDROID_SDK_ROOT", &self.sdk.root)
             .env("ANDROID_HOME", &self.sdk.root)

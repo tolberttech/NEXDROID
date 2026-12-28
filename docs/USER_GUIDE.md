@@ -75,6 +75,6 @@ Android components, checks of this computer, the AI gateway, and the activity re
 |---|---|
 | Hardware virtualization is not available | Follow the fix shown by `nexdroid doctor` |
 | Needs about N MB of memory but only M MB is available | Stop another device, lower its memory, or start it anyway |
-| The emulator exited unexpectedly | Read the reason shown; the full log is `nexdroid-emulator.log` in the device's folder |
+| The emulator exited unexpectedly | Read the reason shown; the full log is in the `logs` folder of NEXDROID's data folder |
 | "System UI isn't responding" inside Android | The computer is too slow or overloaded; choose *Wait* and use a smaller, older device |
 | Isolation is not active | See [Security](SECURITY.md#isolation-from-your-computer) |

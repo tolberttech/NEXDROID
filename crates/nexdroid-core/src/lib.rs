@@ -233,6 +233,7 @@ impl Nexdroid {
         }
         let _ = std::fs::remove_file(self.paths.device_ini(id));
         let _ = std::fs::remove_file(self.paths.avd().join(recording_name(id)));
+        let _ = std::fs::remove_file(self.paths.emulator_log(id));
         self.store.delete("device", id)?;
         self.bus.emit(Event::DevicesChanged);
         Ok(())

@@ -20,7 +20,7 @@ impl Paths {
     pub fn at(root: impl AsRef<Path>) -> Result<Self> {
         let root = std::path::absolute(root.as_ref())?;
         let p = Paths { root };
-        for d in [p.avd(), p.downloads(), p.media(), p.backups(), p.reports()] {
+        for d in [p.avd(), p.downloads(), p.media(), p.backups(), p.reports(), p.logs()] {
             std::fs::create_dir_all(d)?;
         }
         #[cfg(unix)]
@@ -52,8 +52,15 @@ impl Paths {
     pub fn reports(&self) -> PathBuf {
         self.root.join("reports")
     }
+    pub fn logs(&self) -> PathBuf {
+        self.root.join("logs")
+    }
     pub fn device_dir(&self, id: &str) -> PathBuf {
         self.avd().join(format!("{}.avd", avd_name(id)))
+    }
+    /// Outside the device's folder, so an open log never blocks deleting it.
+    pub fn emulator_log(&self, id: &str) -> PathBuf {
+        self.logs().join(format!("{}.log", avd_name(id)))
     }
     pub fn device_ini(&self, id: &str) -> PathBuf {
         self.avd().join(format!("{}.ini", avd_name(id)))

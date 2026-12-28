@@ -68,27 +68,27 @@ async fn benchmark() {
     out.push(("Open an app", secs(t.elapsed())));
     tokio::time::sleep(Duration::from_secs(2)).await;
 
-    // From sending a touch to receiving the first picture in which the button
-    // looks pressed. Only the button counts: a cursor may blink elsewhere.
+    // From sending a touch to receiving the first picture in which the test
+    // app's pad has its touched colour. The pad changes at once, without animation.
     let c = nx.control(id).await.unwrap();
     let nodes = adb.ui_dump(&serial).await.unwrap();
-    let at = nodes.iter().find(|n| n.text == "Add one").unwrap().center();
+    let at = nodes.iter().find(|n| n.description == "Touch pad").unwrap().center();
     let (x, y) = (at.0 as f64 / 1080.0, at.1 as f64 / 1920.0);
-    let button = |f: &nexdroid_core::emulator::Frame| {
-        let i = ((y * f64::from(f.height)) as usize * f.width as usize + ((x - 0.2) * f64::from(f.width)) as usize) * 4;
+    let pad = |f: &nexdroid_core::emulator::Frame| {
+        let i = ((y * f64::from(f.height)) as usize * f.width as usize + (x * f64::from(f.width)) as usize) * 4;
         f.rgba.get(i..i + 3).map(<[u8]>::to_vec)
     };
     let mut ms = Vec::new();
     for _ in 0..30 {
-        tokio::time::sleep(Duration::from_millis(900)).await; // the button's animation ends
+        tokio::time::sleep(Duration::from_millis(500)).await;
         let first = c.next_frame(0, 1920, 1920).await.unwrap().expect("a frame");
-        let (mut seq, idle) = (first.seq, button(&first));
+        let (mut seq, idle) = (first.seq, pad(&first));
         let t = Instant::now();
         c.send(Input::Touch { points: vec![TouchPoint { id: 0, x, y, down: true }] }).await.unwrap();
         while t.elapsed() < Duration::from_secs(1) {
             if let Some(f) = c.next_frame(seq, 1920, 1920).await.unwrap() {
                 seq = f.seq;
-                if button(&f) != idle {
+                if pad(&f) != idle {
                     ms.push(t.elapsed().as_secs_f64() * 1000.0);
                     break;
                 }

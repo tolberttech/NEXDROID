@@ -87,7 +87,11 @@ jobs:
       - run: cargo test -p nexdroid-core --test device -- --ignored --nocapture
       - name: Emulator log
         if: failure()
-        run: tail -n 120 nexdroid-home/avd/*/nexdroid-emulator.log || true
+        run: tail -n 120 nexdroid-home/logs/*.log || true
+      - name: Processes left on Windows
+        if: failure() && runner.os == 'Windows'
+        shell: pwsh
+        run: Get-CimInstance Win32_Process | Where-Object { "$($_.Name) $($_.CommandLine)" -match 'adb|emulator|qemu|netsim|nexdroid|crashpad' } | Format-List ProcessId, ParentProcessId, Name, CommandLine
       - name: Benchmark
         run: cargo test --release -p nexdroid-core --test benchmark -- --ignored --nocapture | tee -a "$GITHUB_STEP_SUMMARY"
       - if: always()
@@ -95,7 +99,7 @@ jobs:
         with:
           name: device-${{ matrix.os }}-api-${{ matrix.api }}
           path: |
-            nexdroid-home/avd/*/*.log
+            nexdroid-home/logs/*.log
             nexdroid-home/media/**
             nexdroid-home/reports/**
           if-no-files-found: ignore
