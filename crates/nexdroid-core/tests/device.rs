@@ -1,0 +1,247 @@
+//! Acceptance test against a real Android device. Nothing is mocked.
+//!
+//! NEXDROID_HOME must hold an SDK with the emulator, platform tools and at
+//! least one image; testapp/build.sh must have been run. Then:
+//!   cargo test -p nexdroid-core --test device -- --ignored --nocapture
+//! NEXDROID_E2E_API picks an Android version (default: oldest installed).
+use nexdroid_core::{
+    Nexdroid,
+    assistant::{Assistant, CommandPlanner, Message},
+    automation::{self, Workflow},
+    device::{Camera, DeviceSpec, Gpu},
+    emulator::{Input, TouchPoint},
+    engine::{DeviceState, Isolation, StartOptions},
+    paths::Paths,
+};
+use serde_json::json;
+use std::{path::Path, time::{Duration, Instant}};
+
+const APP: &str = "dev.nexdroid.probe";
+const BOOT: Duration = Duration::from_secs(900);
+
+struct T {
+    nx: std::sync::Arc<Nexdroid>,
+    at: Instant,
+}
+
+impl T {
+    fn ok(&mut self, what: &str) {
+        println!("ok  {:>6.1}s  {what}", self.at.elapsed().as_secs_f32());
+        self.at = Instant::now();
+    }
+    async fn see(&self, id: &str, text: &str) -> bool {
+        let s = self.nx.serial(id).unwrap();
+        for _ in 0..12 {
+            if self.nx.adb().ui_dump(&s).await.is_ok_and(|n| n.iter().any(|n| n.text.contains(text))) {
+                return true;
+            }
+            tokio::time::sleep(Duration::from_millis(700)).await;
+        }
+        false
+    }
+    async fn flow(&self, id: &str, steps: serde_json::Value) -> automation::Report {
+        let w: Workflow = serde_json::from_value(json!({"name":"acceptance","steps":steps})).unwrap();
+        let r = automation::run(&self.nx, &w, id).await.unwrap();
+        for s in r.steps.iter().filter(|s| !s.passed) {
+            println!("      {} -> {}", s.title, s.detail);
+        }
+        r
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "boots a real Android device"]
+async fn acceptance() {
+    let nx = Nexdroid::open(Paths::resolve().unwrap()).unwrap();
+    let mut t = T { nx: nx.clone(), at: Instant::now() };
+    let apk = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testapp/build/probe.apk");
+    let images = nx.sdk.installed_images();
+    let (image, info) = match std::env::var("NEXDROID_E2E_API") {
+        Ok(api) => images.iter().find(|i| i.1.api == api),
+        Err(_) => images.last(),
+    }
+    .expect("an installed system image");
+    let accel = nx.host().await.acceleration;
+    println!("Android {} (API {}); {}", info.android, info.api, accel.detail);
+    let opts = StartOptions { allow_software_cpu: true, ..Default::default() };
+
+    let d = nx
+        .create(DeviceSpec {
+            name: format!("Acceptance {}", nexdroid_core::device::new_id()),
+            image: image.clone(),
+            cores: 2,
+            ram_mb: 2048,
+            storage_mb: 6144,
+            width: 540,
+            height: 960,
+            density: 240,
+            gpu: Gpu::Auto,
+            model: String::new(),
+            audio: false,
+            microphone: false,
+            camera_back: Camera::Emulated,
+            camera_front: Camera::None,
+            group: String::new(),
+            allow_host_access: false,
+        })
+        .unwrap();
+    let id = d.id.as_str();
+
+    if !accel.available {
+        let e = nx.start(id, &StartOptions::default()).await.unwrap_err();
+        assert!(e.kind() == "host" && e.hint().is_some());
+        t.ok("refuses to start without virtualization unless allowed");
+    }
+
+    nx.start(id, &opts).await.unwrap();
+    assert_eq!(nx.start(id, &opts).await.unwrap_err().kind(), "conflict");
+    assert_eq!(nx.delete(id).unwrap_err().kind(), "conflict", "a running device cannot be deleted");
+    nx.wait_booted(id, BOOT).await.unwrap();
+    let (serial, adb) = (nx.serial(id).unwrap(), nx.adb());
+    assert_eq!(adb.prop(&serial, "ro.build.version.sdk").await.unwrap(), info.api.split('.').next().unwrap());
+    t.ok("4  a real Android device boots, and 7  ADB connects");
+
+    assert_eq!(nx.isolation(id), Isolation::Active);
+    let c = nx.control(id).await.unwrap();
+    let f = c.next_frame(0, 960, 960).await.unwrap().expect("a frame");
+    assert!(f.width >= 500 && f.rgba.len() == (f.width * f.height * 4) as usize);
+    assert!(f.rgba.chunks_exact(4).any(|p| p[..3] != f.rgba[..3]), "the picture is not blank");
+    t.ok("5  the guest framebuffer is streamed");
+
+    nx.install_apk(id, &apk, false).await.unwrap();
+    assert!(adb.packages(&serial).await.unwrap().iter().any(|p| p.name == APP && !p.system));
+    let p = adb.package_details(&serial, APP).await.unwrap();
+    assert!(p.debuggable && p.version_name == "1.0");
+    assert!(p.permissions.iter().any(|p| p.name.ends_with(".CAMERA") && p.runtime && p.granted == Some(false)), "{:?}", p.permissions);
+    t.ok("8  an APK installs");
+
+    adb.launch(&serial, APP).await.unwrap();
+    assert!(t.see(id, "Count: 0").await);
+    assert!(adb.launch(&serial, "no.such.app").await.is_err());
+    t.ok("9  an installed app launches");
+
+    let nodes = adb.ui_dump(&serial).await.unwrap();
+    let center = |text: &str| {
+        let n = nodes.iter().find(|n| n.text == text || n.description == text).unwrap();
+        (n.center().0 as f64 / 540.0, n.center().1 as f64 / 960.0)
+    };
+    let touch = async |id: i32, (x, y): (f64, f64), down: bool| {
+        c.send(Input::Touch { points: vec![TouchPoint { id, x, y, down }] }).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(120)).await;
+    };
+    touch(0, center("Add one"), true).await;
+    touch(0, center("Add one"), false).await;
+    assert!(t.see(id, "Count: 1").await, "touch");
+    touch(0, center("User name"), true).await;
+    touch(0, center("User name"), false).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    for k in ["S", "a", "m"] {
+        c.send(Input::KeyPress { key: k.into() }).await.unwrap();
+    }
+    assert!(t.see(id, "Sam").await, "keyboard");
+    adb.shell(&serial, &["input", "keyevent", "111"]).await.unwrap(); // hide the soft keyboard
+    let pad = center("Touch pad");
+    touch(1, (pad.0 - 0.2, pad.1), true).await;
+    touch(2, (pad.0 + 0.2, pad.1), true).await;
+    touch(1, (pad.0 - 0.2, pad.1), false).await;
+    touch(2, (pad.0 + 0.2, pad.1), false).await;
+    assert!(t.see(id, "Pointers: 2").await, "two fingers at once");
+    t.ok("6  mouse, keyboard and multi-touch reach the app");
+
+    let r = t.flow(id, json!([
+        {"do":"tap_text","text":"Probe host"},
+        {"do":"wait_for_text","text":"Host access: blocked","seconds":30}
+    ])).await;
+    assert!(r.passed);
+    t.ok("15 an app cannot reach this computer's ADB server");
+
+    let r = t.flow(id, json!([
+        {"do":"tap_text","text":"Log in"},
+        {"do":"wait_for_text","text":"Welcome Sam"},
+        {"do":"if_text","text":"Signed out","then":[{"do":"tap_text","text":"nope"}],"else":[{"do":"screenshot","name":"welcome"}]},
+        {"do":"assert_app_running","package":APP},
+        {"do":"assert_no_crash","package":APP}
+    ])).await;
+    assert!(r.passed && r.steps.iter().any(|s| s.artifact.is_some()) && r.dir.join("junit.xml").exists());
+    t.ok("   a login workflow passes and writes a report");
+
+    let png = std::fs::read(nx.screenshot(id).await.unwrap()).unwrap();
+    assert!(png.starts_with(b"\x89PNG") && png.len() > 5000);
+    t.ok("10 a screenshot is saved");
+
+    let tmp = tempfile::tempdir().unwrap();
+    let (a, b) = (tmp.path().join("héllo it's.txt"), tmp.path().join("back.txt"));
+    std::fs::write(&a, "round trip").unwrap();
+    adb.push(&serial, &a, "/sdcard/héllo it's.txt").await.unwrap();
+    assert!(adb.list_dir(&serial, "/sdcard").await.unwrap().iter().any(|e| e.name == "héllo it's.txt" && e.size == 10));
+    adb.pull(&serial, "/sdcard/héllo it's.txt", &b).await.unwrap();
+    assert_eq!(std::fs::read(&b).unwrap(), b"round trip");
+    t.ok("   files copy both ways");
+
+    c.set_battery(23, false).await.unwrap();
+    c.set_gps(6.3156, -10.8074, 0.0).await.unwrap();
+    nx.set_network(id, "slow").await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(adb.shell(&serial, &["dumpsys", "battery"]).await.unwrap().contains("level: 23"));
+    nx.set_network(id, "wifi").await.unwrap();
+    nx.set_display(id, Some((480, 800, 200))).await.unwrap();
+    assert!(adb.shell(&serial, &["wm", "size"]).await.unwrap().contains("Override size: 480x800"));
+    nx.set_display(id, None).await.unwrap();
+    t.ok("   battery, location, network and resolution can be simulated");
+
+    let u = nx.usage(id).unwrap();
+    assert!(u.memory_mb > 300 && u.disk_mb > 0, "{u:?}");
+    t.ok("14 resource use is measured");
+
+    c.save_snapshot("one").await.unwrap();
+    adb.launch(&serial, APP).await.unwrap();
+    assert!(t.flow(id, json!([{"do":"tap_text","text":"Add one"},{"do":"wait_for_text","text":"Count: 2"}])).await.passed);
+    c.load_snapshot("one").await.unwrap();
+    assert!(t.see(id, "Count: 1").await, "state from before the snapshot returns");
+    assert!(nx.snapshots(id).await.unwrap().iter().any(|s| s.id == "one"));
+    c.delete_snapshot("one").await.unwrap();
+    t.ok("12 a snapshot is restored");
+
+    let r = t.flow(id, json!([{"do":"tap_text","text":"Crash"},{"do":"wait","ms":2500},{"do":"assert_no_crash","package":APP}])).await;
+    assert!(!r.passed && r.steps[2].detail.contains("Deliberate probe crash"), "{:?}", r.steps);
+    let ai = Assistant::default();
+    let reply = ai.send(&nx, &CommandPlanner, "t", Some(id), &format!("Why did {APP} crash?")).await.unwrap();
+    assert!(reply.messages.iter().any(|m| matches!(m, Message::Tool { ok: true, content, .. } if content.contains("Deliberate probe crash"))));
+    let reply = ai.send(&nx, &CommandPlanner, "t", Some(id), "open no.such.app").await.unwrap();
+    assert!(reply.messages.iter().any(|m| matches!(m, Message::Tool { ok: false, .. })));
+    t.ok("16 the assistant reports real crashes, and 17 real failures");
+
+    println!("      {}", nx.stop(id).await.unwrap());
+    assert_eq!(nx.state(id), DeviceState::Stopped);
+    t.ok("   the device shuts down");
+
+    let copy = nx.clone_device(id, "Acceptance clone").await.unwrap();
+    t.ok("   the device is cloned");
+    // Started together: independent ports, processes and data.
+    let (x, y) = tokio::join!(nx.start(id, &opts), nx.start(&copy.id, &opts));
+    x.unwrap();
+    y.unwrap();
+    let (x, y) = tokio::join!(nx.wait_booted(id, BOOT), nx.wait_booted(&copy.id, BOOT));
+    x.unwrap();
+    y.unwrap();
+    let s2 = nx.serial(&copy.id).unwrap();
+    assert_ne!(nx.serial(id).unwrap(), s2);
+    t.ok("13 two devices run at the same time");
+    adb.launch(&nx.serial(id).unwrap(), APP).await.unwrap();
+    assert!(t.see(id, "Count: 1").await);
+    t.ok("11 app data survived the restart");
+    adb.launch(&s2, APP).await.unwrap();
+    assert!(t.flow(&copy.id, json!([{"do":"tap_text","text":"Add one"},{"do":"wait_for_text","text":"Count: 2"}])).await.passed);
+    adb.uninstall(&s2, APP).await.unwrap();
+    assert!(t.see(id, "Count: 1").await, "the original is unaffected by its clone");
+    assert!(adb.package_details(&nx.serial(id).unwrap(), APP).await.is_ok());
+    t.ok("13 their data is independent");
+
+    let (x, y) = tokio::join!(nx.stop(id), nx.stop(&copy.id));
+    x.unwrap();
+    y.unwrap();
+    nx.delete(id).unwrap();
+    nx.delete(&copy.id).unwrap();
+    assert!(!nx.paths.device_dir(id).exists());
+    t.ok("   devices are deleted");
+}
