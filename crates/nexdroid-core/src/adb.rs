@@ -235,6 +235,10 @@ impl Adb {
         self.shell_line(serial, "input keyevent 224; wm dismiss-keyguard", 60).await.map(|_| ())
     }
 
+    pub async fn wake_if_asleep(&self, serial: &str) -> Result<()> {
+        self.shell_line(serial, "dumpsys power | grep -q mWakefulness=Awake || { input keyevent 224; wm dismiss-keyguard; }", 60).await.map(|_| ())
+    }
+
     pub async fn launch(&self, serial: &str, pkg: &str) -> Result<String> {
         check_package(pkg)?;
         if !self.shell_line(serial, &format!("pm path {pkg}"), 60).await?.stdout.contains("package:") {
@@ -255,9 +259,18 @@ impl Adb {
             }
             tokio::time::sleep(Duration::from_millis(500)).await;
         };
-        // With the screen off, `am start -W` waits for a first frame that never comes.
+        // With the screen off, `am start -W` waits for a first frame that never
+        // comes. The screen may also time out during a slow launch.
         self.wake(serial).await?;
-        let o = self.raw(serial, &["shell", "am", "start", "-W", "-n", &quote(&activity)], 180).await?;
+        let quoted = quote(&activity);
+        let args = ["shell", "am", "start", "-W", "-n", &quoted];
+        let mut start = std::pin::pin!(self.raw(serial, &args, 180));
+        let o = loop {
+            tokio::select! {
+                o = &mut start => break o?,
+                () = tokio::time::sleep(Duration::from_secs(5)) => self.wake(serial).await?,
+            }
+        };
         let out = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
         if let Some(e) = out.lines().find(|l| l.trim_start().starts_with("Error")) {
             return Err(Error::Guest(e.trim().into()));

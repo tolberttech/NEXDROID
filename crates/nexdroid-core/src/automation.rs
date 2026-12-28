@@ -192,9 +192,6 @@ pub async fn run(nx: &Nexdroid, wf: &Workflow, device: &str) -> Result<Report> {
     let id = crate::device::new_id();
     let dir = nx.paths.reports().join(&id);
     std::fs::create_dir_all(&dir)?;
-    if nx.is_running(device) {
-        nx.adb().wake(&nx.serial(device)?).await?;
-    }
     let started = Instant::now();
     let now = chrono::Utc::now();
     let mut r = Run {
@@ -294,6 +291,9 @@ impl Run<'_> {
         let serial = nx.serial(id)?;
         let s = serial.as_str();
         let num = |v: &i32| v.to_string();
+        if matches!(a, Tap { .. } | TapText { .. } | Swipe { .. } | TypeText { .. } | PressKey { .. } | WaitForText { .. } | AssertText { .. } | AssertNoText { .. } | IfText { .. } | Screenshot { .. }) {
+            adb.wake_if_asleep(s).await?;
+        }
         match a {
             StartDevice { .. } => unreachable!("handled above"),
             StopDevice => ok(nx.stop(id).await?),
