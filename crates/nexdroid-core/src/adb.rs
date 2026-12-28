@@ -153,7 +153,7 @@ impl Adb {
     }
 
     pub async fn prop(&self, serial: &str, name: &str) -> Result<String> {
-        Ok(self.raw(serial, &["shell", "getprop", name], 10).await.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())?)
+        self.raw(serial, &["shell", "getprop", name], 10).await.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
     }
 
     /// Emulator console command, e.g. `network delay gprs`.
@@ -317,7 +317,7 @@ impl Adb {
         if v.len() < 5 {
             v = parse_ps(&self.shell_line(serial, "ps", 30).await?.stdout);
         }
-        v.sort_by(|a, b| b.rss_kb.cmp(&a.rss_kb));
+        v.sort_by_key(|p| std::cmp::Reverse(p.rss_kb));
         Ok(v)
     }
 

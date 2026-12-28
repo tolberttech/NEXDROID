@@ -74,6 +74,9 @@ pub trait Backend: Send + Sync {
     fn serial(&self, id: &str) -> Result<String>;
     async fn control(&self, d: &Device) -> Result<Arc<Control>>;
     fn pid(&self, id: &str) -> Option<u32>;
+    /// Restores a snapshot, reconnects ADB and isolates the guest again: its
+    /// firewall is part of the snapshot, which may predate it.
+    async fn load_snapshot(&self, d: &Device, name: &str) -> Result<()>;
 }
 
 #[derive(Default)]
@@ -82,6 +85,7 @@ struct Runtime {
     discovery: Option<Discovery>,
     control: Option<Arc<Control>>,
     isolation: Option<Isolation>,
+    isolating: Arc<tokio::sync::Mutex<()>>,
     booted: bool,
 }
 
@@ -253,7 +257,14 @@ impl EmulatorBackend {
     }
 
     async fn isolate(&self, d: &Device, serial: &str) -> bool {
-        let s = if d.spec.allow_host_access {
+        let one = self.with(&d.id, |r| r.isolating.clone());
+        let _alone = one.lock().await;
+        let s = self.apply_isolation(d, serial).await;
+        self.record_isolation(d, s)
+    }
+
+    async fn apply_isolation(&self, d: &Device, serial: &str) -> Isolation {
+        if d.spec.allow_host_access {
             Isolation::DisabledByUser
         } else {
             match self.adb.shell_line(serial, FIREWALL, 90).await {
@@ -263,7 +274,10 @@ impl EmulatorBackend {
                 ),
                 Err(e) => Isolation::Unavailable(e.to_string()),
             }
-        };
+        }
+    }
+
+    fn record_isolation(&self, d: &Device, s: Isolation) -> bool {
         if let Isolation::Unavailable(r) = &s
             && self.with(&d.id, |x| x.isolation != Some(s.clone()))
         {
@@ -303,7 +317,11 @@ COMMIT" | su 0 $1-restore --noflush || return 1
   su 0 $1 -w -C OUTPUT -j nexdroid 2>/dev/null || su 0 $1 -w -I OUTPUT -j nexdroid || return 1
   active $1 $2
 }
-secure iptables 10.0.2.0/24 10.0.2.3 && secure ip6tables fec0::/64 fec0::3 && echo nexdroid-isolated
+# Android itself takes the xtables lock at times, and old versions cannot wait for it.
+for i in 1 2 3 4 5 6; do
+  if secure iptables 10.0.2.0/24 10.0.2.3 && secure ip6tables fec0::/64 fec0::3; then echo nexdroid-isolated; break; fi
+  sleep 1
+done
 "#;
 
 pub(crate) fn pid_alive(pid: u32) -> bool {
@@ -480,6 +498,37 @@ impl Backend for EmulatorBackend {
         }
         self.set_state(id, DeviceState::Failed { reason: "The emulator process could not be stopped".into() });
         Err(Error::Timeout { what: "the emulator to exit".into(), seconds: 100 })
+    }
+
+    async fn load_snapshot(&self, d: &Device, name: &str) -> Result<()> {
+        let serial = self.serial(&d.id)?;
+        let control = self.control(d).await?;
+        let one = self.with(&d.id, |r| r.isolating.clone());
+        let _alone = one.lock().await;
+        control.load_snapshot(name).await?;
+        self.with(&d.id, |r| r.isolation = Some(Isolation::Pending));
+        let t = Instant::now();
+        let mut kick_at = t;
+        loop {
+            if Instant::now() >= kick_at {
+                // The guest's side of the ADB connection is from the past; without
+                // this the device can stay "offline" for good.
+                let _ = self.adb.raw(&serial, &["reconnect"], 10).await;
+                tokio::time::sleep(Duration::from_millis(1500)).await;
+                kick_at = Instant::now() + Duration::from_secs(12);
+            }
+            let s = self.apply_isolation(d, &serial).await;
+            if !matches!(s, Isolation::Unavailable(_)) || t.elapsed() > Duration::from_secs(60) {
+                self.record_isolation(d, s);
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        if self.adb.prop(&serial, "ro.build.version.sdk").await.is_ok_and(|v| !v.is_empty()) {
+            Ok(())
+        } else {
+            Err(Error::Timeout { what: "ADB to reconnect".into(), seconds: 60 })
+        }
     }
 
     async fn wait_booted(&self, id: &str, limit: Duration) -> Result<()> {

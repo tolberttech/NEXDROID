@@ -390,7 +390,7 @@ impl Control {
     pub async fn save_snapshot(&self, name: &str) -> Result<()> {
         Self::snap_result(self.snap.clone().save_snapshot(package(name)?).await).await
     }
-    pub async fn load_snapshot(&self, name: &str) -> Result<()> {
+    pub(crate) async fn load_snapshot(&self, name: &str) -> Result<()> {
         Self::snap_result(self.snap.clone().load_snapshot(package(name)?).await).await
     }
     pub async fn delete_snapshot(&self, name: &str) -> Result<()> {

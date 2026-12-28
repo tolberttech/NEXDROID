@@ -112,7 +112,7 @@ fn string_pool(c: &[u8]) -> Option<Vec<String>> {
                     o += 2;
                 }
                 let raw = c.get(o..o.checked_add(n.checked_mul(2)?)?)?;
-                let w: Vec<u16> = raw.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+                let w: Vec<u16> = raw.as_chunks().0.iter().map(|b| u16::from_le_bytes(*b)).collect();
                 Some(String::from_utf16_lossy(&w))
             }
         })
@@ -138,7 +138,7 @@ fn parse_manifest(b: &[u8]) -> Option<ApkInfo> {
         o += size;
         match ty {
             0x0001 => strings = string_pool(c)?,
-            0x0180 => ids = c[8..].chunks_exact(4).map(|x| u32::from_le_bytes(x.try_into().unwrap())).collect(),
+            0x0180 => ids = c[8..].as_chunks().0.iter().map(|x| u32::from_le_bytes(*x)).collect(),
             0x0102 => {
                 let tag = strings.get(u32_at(c, 20)? as usize)?;
                 let (first, step, n) = (u16_at(c, 24)? as usize, u16_at(c, 26)? as usize, u16_at(c, 28)? as usize);

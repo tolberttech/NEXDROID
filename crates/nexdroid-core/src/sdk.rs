@@ -263,8 +263,8 @@ impl Sdk {
     /// Resumable download, verified against the manifest checksum.
     async fn download(&self, c: &Component) -> Result<PathBuf> {
         std::fs::create_dir_all(&self.downloads)?;
-        let file = self.downloads.join(format!("{}.zip", &c.sha1));
-        let part = self.downloads.join(format!("{}.part", &c.sha1));
+        let file = self.downloads.join(format!("{}.zip", c.sha1));
+        let part = self.downloads.join(format!("{}.part", c.sha1));
         if !file.exists() {
             let have = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
             if have < c.size {

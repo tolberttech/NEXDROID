@@ -111,7 +111,7 @@ async fn acceptance() {
         let Some(f) = c.next_frame(seq, 960, 960).await.unwrap() else { continue };
         assert!(f.width >= 500 && f.rgba.len() == (f.width * f.height * 4) as usize);
         seq = f.seq;
-        drawn = f.rgba.chunks_exact(4).any(|p| p[..3] != f.rgba[..3]);
+        drawn = f.rgba.as_chunks::<4>().0.iter().any(|p| p[..3] != f.rgba[..3]);
     }
     assert!(drawn, "the picture never stopped being blank");
     t.ok("5  the guest framebuffer is streamed");
@@ -208,6 +208,9 @@ async fn acceptance() {
     nx.set_network(id, "slow").await.unwrap();
     tokio::time::sleep(Duration::from_secs(2)).await;
     assert!(adb.shell(&serial, &["dumpsys", "battery"]).await.unwrap().contains("level: 23"));
+    nx.set_network(id, "offline").await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(adb.shell(&serial, &["ip", "route", "get", "8.8.8.8"]).await.is_err(), "offline means offline");
     nx.set_network(id, "wifi").await.unwrap();
     nx.set_display(id, Some((480, 800, 200))).await.unwrap();
     assert!(adb.shell(&serial, &["wm", "size"]).await.unwrap().contains("Override size: 480x800"));
@@ -221,7 +224,8 @@ async fn acceptance() {
     c.save_snapshot("one").await.unwrap();
     adb.launch(&serial, APP).await.unwrap();
     assert!(t.flow(id, json!([{"do":"tap_text","text":"Add one"},{"do":"wait_for_text","text":"Count: 2"}])).await.passed);
-    c.load_snapshot("one").await.unwrap();
+    nx.load_snapshot(id, "one").await.unwrap();
+    assert_eq!(nx.isolation(id), Isolation::Active);
     assert!(t.see(id, "Count: 1").await, "state from before the snapshot returns");
     assert!(nx.snapshots(id).await.unwrap().iter().any(|s| s.id == "one"));
     c.delete_snapshot("one").await.unwrap();

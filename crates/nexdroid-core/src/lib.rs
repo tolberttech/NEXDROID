@@ -482,8 +482,13 @@ impl Nexdroid {
         let n = NETWORKS.iter().find(|n| n.id == profile).ok_or_else(|| Error::Invalid(format!("Unknown network profile \"{profile}\"")))?;
         let (serial, adb) = (self.serial(id)?, self.adb());
         let radio = if n.id == "offline" { "disable" } else { "enable" };
-        adb.shell(&serial, &["svc", "wifi", radio]).await?;
-        adb.shell(&serial, &["svc", "data", radio]).await?;
+        for net in ["wifi", "data"] {
+            // Before Android 8 the shell user may not switch Wi-Fi, but the image's root shell may.
+            let o = adb.shell_line(&serial, &format!("svc {net} {radio} 2>/dev/null || su 0 svc {net} {radio}"), 60).await?;
+            if o.code != 0 {
+                return Err(Error::Guest(format!("Android refused to {radio} {net}: {}", o.stderr.trim())));
+            }
+        }
         self.shape_network(id, n.up, n.down, n.delay_min, n.delay_max).await
     }
 
@@ -495,6 +500,11 @@ impl Nexdroid {
         adb.console(&serial, &["network", "speed", &if up == 0 && down == 0 { "full".into() } else { format!("{up}:{down}") }]).await?;
         adb.console(&serial, &["network", "delay", &format!("{dmin}:{dmax}")]).await?;
         Ok(())
+    }
+
+    pub async fn load_snapshot(&self, id: &str, name: &str) -> Result<()> {
+        let d = self.device(id)?;
+        self.engine.load_snapshot(&d, name).await
     }
 
     /// Turns the device; apps that support rotation follow.

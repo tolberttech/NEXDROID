@@ -520,7 +520,7 @@ mod tests {
 
     #[test]
     fn built_in_commands() {
-        let p = |s: &str| parse_command(s).map(|(n, a)| (n, a));
+        let p = |s: &str| parse_command(s);
         assert_eq!(p("Create an Android 15 virtual phone."), Some(("create_device", json!({"template":"phone","android_api":35}))));
         assert_eq!(p("Create another device with 4 GB RAM."), Some(("create_device", json!({"template":"phone","ram_mb":4096}))));
         assert_eq!(p("Install /tmp/My App.apk"), Some(("install_apk", json!({"path":"/tmp/My App.apk"}))));

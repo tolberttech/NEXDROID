@@ -310,7 +310,7 @@ async fn save_snapshot(s: S<'_>, id: String, name: String) -> Result<()> {
 }
 #[tauri::command]
 async fn load_snapshot(s: S<'_>, id: String, name: String) -> Result<()> {
-    let r = s.nx.control(&id).await?.load_snapshot(&name).await;
+    let r = s.nx.load_snapshot(&id, &name).await;
     s.nx.audited("user", "restore_snapshot", &format!("{id} {name}"), r)
 }
 #[tauri::command]

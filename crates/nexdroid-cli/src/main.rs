@@ -388,7 +388,7 @@ async fn run(cli: Cli) -> Result<()> {
             let c = nx.control(&ready(device).await?).await?;
             match &s {
                 Snap::Save { name, .. } => c.save_snapshot(name).await?,
-                Snap::Load { name, .. } => c.load_snapshot(name).await?,
+                Snap::Load { name, .. } => nx.load_snapshot(&id, name).await?,
                 Snap::Delete { name, .. } => c.delete_snapshot(name).await?,
                 Snap::List { .. } => unreachable!(),
             }
