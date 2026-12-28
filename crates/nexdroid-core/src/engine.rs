@@ -450,7 +450,7 @@ impl Backend for EmulatorBackend {
             if exited || started.elapsed() > Duration::from_secs(90) {
                 let _ = child.kill();
                 let _ = child.wait();
-                kill_launched(&avd_name(&d.id)); // on Windows the launcher has a child of its own
+                with_launched(&avd_name(&d.id), |p| _ = p.kill()); // on Windows the launcher has a child of its own
                 let reason = self.failure(&d.id);
                 self.set_state(&d.id, DeviceState::Failed { reason: reason.clone() });
                 return Err(Error::Command { command: "Android Emulator".into(), detail: reason });
@@ -472,7 +472,8 @@ impl Backend for EmulatorBackend {
         let gone = |secs: u64| async move {
             let t = Instant::now();
             while t.elapsed() < Duration::from_secs(secs) {
-                if !pid_alive(pid) {
+                // On Windows a launcher outlives the emulator and holds the device's folder.
+                if !pid_alive(pid) && !with_launched(&avd_name(id), |_| ()) {
                     return true;
                 }
                 tokio::time::sleep(Duration::from_millis(300)).await;
@@ -580,7 +581,8 @@ fn started_at(pid: u32) -> i64 {
     s.process(p).map_or_else(|| chrono::Utc::now().timestamp(), |p| p.start_time() as i64)
 }
 
-fn kill_launched(avd: &str) {
+/// Visits every process started for this device; tells whether there was one.
+fn with_launched(avd: &str, act: impl Fn(&sysinfo::Process)) -> bool {
     let mut s = sysinfo::System::new();
     s.refresh_processes_specifics(
         sysinfo::ProcessesToUpdate::All,
@@ -588,9 +590,15 @@ fn kill_launched(avd: &str) {
         sysinfo::ProcessRefreshKind::nothing().with_cmd(sysinfo::UpdateKind::Always),
     );
     let arg = format!("@{avd}");
+    let mut any = false;
     for p in s.processes().values().filter(|p| p.cmd().iter().any(|a| a.to_string_lossy() == arg)) {
-        p.kill();
+        // An exited process that its parent has not collected yet holds nothing.
+        if p.status() != sysinfo::ProcessStatus::Zombie {
+            act(p);
+            any = true;
+        }
     }
+    any
 }
 
 fn process_memory_mb(pid: u32) -> u64 {

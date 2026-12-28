@@ -220,7 +220,17 @@ impl Nexdroid {
         self.require_stopped(id)?;
         let dir = self.paths.device_dir(id);
         if dir.exists() {
-            std::fs::remove_dir_all(dir)?;
+            // Renaming first makes this all or nothing: if a file is still in use
+            // (Windows, just after a stop), the device stays complete.
+            let trash = dir.with_extension("deleted");
+            let begun = std::time::Instant::now();
+            while let Err(e) = std::fs::rename(&dir, &trash) {
+                if begun.elapsed() > Duration::from_secs(15) {
+                    return Err(e.into());
+                }
+                std::thread::sleep(Duration::from_millis(300));
+            }
+            std::fs::remove_dir_all(trash)?;
         }
         let _ = std::fs::remove_file(self.paths.device_ini(id));
         self.store.delete("device", id)?;
