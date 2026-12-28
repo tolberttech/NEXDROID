@@ -82,7 +82,6 @@ pub struct Nexdroid {
     recordings: tokio::sync::Mutex<HashSet<String>>,
 }
 
-const RECORDING: &str = "nexdroid-recording.webm";
 
 impl Nexdroid {
     pub fn open(paths: Paths) -> Result<Arc<Self>> {
@@ -233,6 +232,7 @@ impl Nexdroid {
             std::fs::remove_dir_all(trash)?;
         }
         let _ = std::fs::remove_file(self.paths.device_ini(id));
+        let _ = std::fs::remove_file(self.paths.avd().join(recording_name(id)));
         self.store.delete("device", id)?;
         self.bus.emit(Event::DevicesChanged);
         Ok(())
@@ -462,8 +462,8 @@ impl Nexdroid {
             return Err(Error::Conflict("Already recording".into()));
         }
         // The recorder splits its arguments at spaces, so it gets a bare name in
-        // its working directory, the device's folder.
-        self.adb().console(&self.serial(id)?, &["screenrecord", "start", "--time-limit", "3600", "--fps", "30", RECORDING]).await?;
+        // its working directory, the folder of all devices.
+        self.adb().console(&self.serial(id)?, &["screenrecord", "start", "--time-limit", "3600", "--fps", "30", &recording_name(id)]).await?;
         r.insert(id.into());
         Ok(())
     }
@@ -473,7 +473,7 @@ impl Nexdroid {
             return Err(Error::Conflict("Not recording".into()));
         }
         self.adb().console(&self.serial(id)?, &["screenrecord", "stop"]).await?;
-        let from = self.paths.device_dir(id).join(RECORDING);
+        let from = self.paths.avd().join(recording_name(id));
         let to = self.paths.media().join(format!("{}-{}.webm", chrono::Local::now().format("%Y%m%d-%H%M%S"), id));
         // The file is finished shortly after the command returns.
         let mut size = 0;
@@ -589,6 +589,10 @@ impl Nexdroid {
     }
 }
 
+fn recording_name(id: &str) -> String {
+    format!("{}-recording.webm", paths::avd_name(id))
+}
+
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     tokio::task::spawn_blocking(f).await.map_err(|e| Error::Invalid(format!("Internal task failed: {e}")))?
 }
@@ -600,7 +604,7 @@ fn disk_files(dir: &Path) -> Result<Vec<PathBuf>> {
         for e in std::fs::read_dir(root.join(rel))? {
             let e = e?;
             let (name, t) = (e.file_name().to_string_lossy().into_owned(), e.file_type()?);
-            let skip = ["snapshots", "config.ini", "hardware-qemu.ini", "read-snapshot.txt", "emu-launch-params.txt", "tmpAdbCmds", RECORDING];
+            let skip = ["snapshots", "config.ini", "hardware-qemu.ini", "read-snapshot.txt", "emu-launch-params.txt", "tmpAdbCmds"];
             if skip.contains(&name.as_str()) || name.ends_with(".lock") || name.ends_with(".log") {
                 continue;
             }

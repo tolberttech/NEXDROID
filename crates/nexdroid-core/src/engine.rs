@@ -405,7 +405,9 @@ impl Backend for EmulatorBackend {
             .args(["-grpc", &grpc.to_string(), "-grpc-use-token"])
             .args(["-gpu", d.spec.gpu_arg()])
             .args(["-memory", &d.spec.ram_mb.to_string(), "-cores", &d.spec.cores.to_string()])
-            .current_dir(self.paths.device_dir(&d.id))
+            // Not the device's own folder: an ADB server started by the emulator
+            // stays behind here, and Windows would refuse to delete the device.
+            .current_dir(self.paths.avd())
             .env("ANDROID_SDK_ROOT", &self.sdk.root)
             .env("ANDROID_HOME", &self.sdk.root)
             .env("ANDROID_AVD_HOME", self.paths.avd())
