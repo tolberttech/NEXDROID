@@ -85,6 +85,9 @@ jobs:
           image=$($n --json sdk list | jq -r --arg a "$NEXDROID_E2E_API" '[.components[].path | select(startswith("system-images;android-" + $a + ";default;"))][0]')
           $n sdk install platform-tools emulator "$image"
       - run: cargo test -p nexdroid-core --test device -- --ignored --nocapture
+      - name: Emulator log
+        if: failure()
+        run: tail -n 120 nexdroid-home/avd/*/nexdroid-emulator.log || true
       - name: Benchmark
         run: cargo test --release -p nexdroid-core --test benchmark -- --ignored --nocapture | tee -a "$GITHUB_STEP_SUMMARY"
       - if: always()

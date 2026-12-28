@@ -390,6 +390,12 @@ impl Backend for EmulatorBackend {
         d.write_avd(&self.paths)?;
         let (console, grpc) = self.free_ports()?;
 
+        // The emulator does not start on Windows without this folder, which only
+        // other Android tools create. ADB keeps its key there too.
+        if let Some(home) = dirs::home_dir() {
+            std::fs::create_dir_all(home.join(".android"))?;
+        }
+
         let log = std::fs::File::create(self.log_path(&d.id))?;
         let mut c = host::quiet(&exe);
         c.arg(format!("@{}", avd_name(&d.id)))
@@ -444,6 +450,7 @@ impl Backend for EmulatorBackend {
             if exited || started.elapsed() > Duration::from_secs(90) {
                 let _ = child.kill();
                 let _ = child.wait();
+                kill_launched(&avd_name(&d.id)); // on Windows the launcher has a child of its own
                 let reason = self.failure(&d.id);
                 self.set_state(&d.id, DeviceState::Failed { reason: reason.clone() });
                 return Err(Error::Command { command: "Android Emulator".into(), detail: reason });
@@ -571,6 +578,19 @@ fn started_at(pid: u32) -> i64 {
     let mut s = sysinfo::System::new();
     s.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[p]), true);
     s.process(p).map_or_else(|| chrono::Utc::now().timestamp(), |p| p.start_time() as i64)
+}
+
+fn kill_launched(avd: &str) {
+    let mut s = sysinfo::System::new();
+    s.refresh_processes_specifics(
+        sysinfo::ProcessesToUpdate::All,
+        true,
+        sysinfo::ProcessRefreshKind::nothing().with_cmd(sysinfo::UpdateKind::Always),
+    );
+    let arg = format!("@{avd}");
+    for p in s.processes().values().filter(|p| p.cmd().iter().any(|a| a.to_string_lossy() == arg)) {
+        p.kill();
+    }
 }
 
 fn process_memory_mb(pid: u32) -> u64 {
