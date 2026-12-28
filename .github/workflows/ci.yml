@@ -36,27 +36,46 @@ jobs:
       - run: npm audit
         working-directory: apps/desktop
 
-  # Boots real Android devices with hardware acceleration (KVM).
+  # The Android app that the device tests install.
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ANDROID_SDK_ROOT=$ANDROID_HOME testapp/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: probe-apk, path: testapp/build/probe.apk }
+
+  # Boots real Android devices, accelerated where the runner allows it.
   # The job downloads Android components from Google, so running it means the
   # repository owner accepts Google's Android SDK licence.
   device:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    needs: probe
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         api: ["25", "30", "34", "36"]
+        include:
+          - { os: macos-15-intel, api: "30" }
+          - { os: windows-latest, api: "30" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run: { shell: bash }
     env:
       NEXDROID_HOME: ${{ github.workspace }}/nexdroid-home
       NEXDROID_E2E_API: ${{ matrix.api }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: probe-apk, path: testapp/build }
       - name: Allow access to KVM
+        if: runner.os == 'Linux'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: Swatinem/rust-cache@v2
-      - run: ANDROID_SDK_ROOT=$ANDROID_HOME testapp/build.sh
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
       - run: cargo build -p nexdroid-cli && cargo test -p nexdroid-core --test device --no-run
       - name: Install Android components
         run: |
@@ -71,7 +90,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: device-api-${{ matrix.api }}
+          name: device-${{ matrix.os }}-api-${{ matrix.api }}
           path: |
             nexdroid-home/avd/*/*.log
             nexdroid-home/media/**
@@ -102,11 +121,41 @@ jobs:
       - working-directory: apps/desktop
         run: npm ci && npx tauri build
       - run: cargo build --release --locked -p nexdroid-cli -p nexdroid-gateway
+      # Installs the package like a user would; the application must stay up.
+      - name: Install and start (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./target/release/bundle/deb/*.deb xvfb dbus-x11 imagemagick
+          Xvfb :9 -screen 0 1280x820x24 & export DISPLAY=:9
+          dbus-run-session nexdroid-desktop & sleep 15
+          pgrep -x nexdroid-deskto && import -window root started.png
+          target/release/nexdroid doctor || true
+      - name: Install and start (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach target/release/bundle/dmg/*.dmg -mountpoint /tmp/nx
+          cp -R /tmp/nx/NEXDROID.app /Applications/
+          /Applications/NEXDROID.app/Contents/MacOS/nexdroid-desktop & sleep 15
+          pgrep -f MacOS/nexdroid-desktop
+          screencapture -x started.png || true
+          target/release/nexdroid doctor || true
+      - name: Install and start (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item target/release/bundle/nsis/*.exe) -ArgumentList "/S" -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\NEXDROID","$env:ProgramFiles\NEXDROID" -Filter nexdroid-desktop.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          $p = Start-Process $exe.FullName -PassThru
+          Start-Sleep 15
+          if ($p.HasExited) { throw "The application exited with $($p.ExitCode)" }
+          "Running: $($exe.FullName)"
+          target/release/nexdroid.exe doctor; exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: nexdroid-${{ matrix.name }}
           if-no-files-found: error
           path: |
+            started.png
             target/release/bundle/deb/*.deb
             target/release/bundle/rpm/*.rpm
             target/release/bundle/appimage/*.AppImage
