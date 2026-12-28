@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
     process::Stdio,
     sync::LazyLock,
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tokio::process::{Child, Command};
 
@@ -237,16 +237,24 @@ impl Adb {
 
     pub async fn launch(&self, serial: &str, pkg: &str) -> Result<String> {
         check_package(pkg)?;
-        let r = self
-            .shell_line(serial, &format!("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER {pkg}"), 60)
-            .await?;
-        let activity = r
-            .stdout
-            .lines()
-            .map(str::trim)
-            .rfind(|l| l.starts_with(&format!("{pkg}/")))
-            .ok_or_else(|| Error::Guest(format!("{pkg} is not installed or has no launcher activity")))?
-            .to_string();
+        if !self.shell_line(serial, &format!("pm path {pkg}"), 60).await?.stdout.contains("package:") {
+            return Err(Error::NotFound(format!("{pkg} is not installed")));
+        }
+        // Just after booting, Android hides apps until it has unlocked their storage.
+        let begun = Instant::now();
+        let activity = loop {
+            let r = self
+                .shell_line(serial, &format!("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER {pkg}"), 60)
+                .await?;
+            if let Some(a) = r.stdout.lines().map(str::trim).rfind(|l| l.starts_with(&format!("{pkg}/"))) {
+                break a.to_string();
+            }
+            let unlocked = self.prop(serial, "sys.user.0.ce_available").await.is_ok_and(|v| v == "true");
+            if begun.elapsed() > Duration::from_secs(if unlocked { 5 } else { 60 }) {
+                return Err(Error::Guest(format!("{pkg} has no screen to open, or the device is locked")));
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        };
         // With the screen off, `am start -W` waits for a first frame that never comes.
         self.wake(serial).await?;
         let o = self.raw(serial, &["shell", "am", "start", "-W", "-n", &quote(&activity)], 180).await?;
